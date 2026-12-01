@@ -21,16 +21,10 @@ describe('generated character packs', () => {
 
   it.each(manifest.packs)('ships all 48 RGBA frames and reproducible sources for $id', (pack) => {
     const directory = join(root, pack.id)
-    expect(readFileSync(join(directory, manifest.emotionSheet)).length).toBeGreaterThan(10_000)
-    expect(readFileSync(join(directory, manifest.emotionSheet.replace('.png', '.prompt.txt')), 'utf8')).toContain('image_gen')
     expect(readdirSync(join(directory, 'frames')).filter(file => file.endsWith('.png'))).toHaveLength(48)
-    for (const sheet of Object.keys(pack.sheets ?? manifest.sheets)) {
+    for (const sheet of Object.keys(manifest.sheets)) {
       expect(readFileSync(join(directory, sheet)).length).toBeGreaterThan(10_000)
       expect(readFileSync(join(directory, sheet.replace('.png', '.prompt.txt')), 'utf8')).toContain('image_gen')
-    }
-    for (const source of Object.values(pack.overrides ?? {})) {
-      expect(readFileSync(join(directory, source)).length).toBeGreaterThan(10_000)
-      expect(readFileSync(join(directory, source.replace('.png', '.prompt.txt')), 'utf8')).toContain('image_gen')
     }
     for (const state of manifest.frames) {
       const images = builds.map(build => readFileSync(join(directory, 'frames', `${state}-${build}.png`)))

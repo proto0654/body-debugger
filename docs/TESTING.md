@@ -70,7 +70,7 @@ Rules for new tests: no snapshots for logic, inject time (`now`) and randomness 
 The additional character art library has static completeness/PNG/build checks in
 `tests/unit/character-packs.test.ts`. Optional cutter tests run with
 `python -m unittest discover -s tests -p 'test_*.py'` (existing Pillow + NumPy tooling).
-These also check real transparency and nonempty foreground in all 432 delivered frames. `tests/unit/character-resolver.test.ts` checks every identity/build, six-stage resolution, branch/condition/emotion frames and unknown IDs; portrait tests cover image-load fallback within the selected identity.
+These also check real transparency and nonempty foreground in all 474 delivered frames, including Desk Hulk. `tests/unit/character-resolver.test.ts` checks every identity/build, six-stage resolution, branch/condition/emotion frames and unknown IDs; portrait tests cover image-load fallback within the selected identity.
 Source mapping and regeneration: [character art library](../src/assets/character/README.md).
 
 Staged timer boundaries and clock jumps are covered by `tests/unit/exercise-timer.test.ts`; `tests/components/PopupView.test.ts` covers automatic side switching, final-side gating, signals, frozen laboratory time, unmount cancellation and retrying a failed save with the original dose.

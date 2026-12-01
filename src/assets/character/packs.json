@@ -1,9 +1,6 @@
 {
   "version": 1,
   "columns": 4,
-  "rowsPerBuild": 4,
-  "emotionSheet": "sprite-sheet-emotions.png",
-  "emotionBuilds": ["lean", "average", "stocky"],
   "frames": [
     "stage-0",
     "stage-1",
@@ -46,22 +43,11 @@
     },
     {
       "id": "cool-mom",
-      "label": "Милфа",
-      "overrides": { "neglect-3-stocky": "sprite-neglect-3-stocky.png" },
-      "sheets": {
-        "sprite-sheet-average.png": ["average"],
-        "sprite-sheet-lean.png": ["lean"],
-        "sprite-sheet-stocky.png": ["stocky"]
-      }
+      "label": "Милфа"
     },
     {
       "id": "metro",
-      "label": "Метро",
-      "sheets": {
-        "sprite-sheet-average.png": ["average"],
-        "sprite-sheet-lean.png": ["lean"],
-        "sprite-sheet-stocky.png": ["stocky"]
-      }
+      "label": "Метро"
     },
     {
       "id": "streetwear",

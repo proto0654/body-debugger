@@ -1,20 +1,5 @@
-Generated with built-in image_gen on 2026-10-30.
-Reference: ../character-casting-sheet.png.
+Generated with the built-in image_gen tool on 2026-12-01.
+Reference 1: current alt-girl/sprite-sheet-average.png (identity and states).
+Reference 2: alt-girl/sprite-sheet-builds.png at e64a081 (layout only).
 
-Use case: stylized-concept. Production transparent sprite sheet.
-Use the input casting sheet ONLY as identity/style reference for the TOP LEFT character, the ALTERNATIVE WOMAN. Preserve her exact face, black bob with purple streak, striped sleeves, black tee, cargo trousers, chain belt, boots and frog keychain.
-Generate a tall portrait transparent RGBA sheet, requested size 1536x3072, exactly FOUR COLUMNS and EIGHT ROWS, exactly THIRTY-TWO clearly separated sprites. No text, no numbers, no grid lines, no background, no checkerboard. Large transparent gutters, no overlapping figures, no cropped feet. Every body completely visible. Consistent clean dark ink contours and cel shading matching the reference.
-THIS SHEET HAS TWO BUILDS OF THE SAME ADULT WOMAN:
-UPPER HALF, rows 1-4: LEAN BUILD, distinctly slender narrow shoulders, narrow hips, thin limbs, loosely hanging clothes, a slimmer jaw. Fit stage is still lean and wiry.
-LOWER HALF, rows 5-8: STOCKY BUILD, distinctly broad shoulders and torso, thick arms and legs, rounder face, wider hips, fuller body under the same fully covering clothes. Fit stage is broad and robust; neglect stage becomes softer and potbellied.
-The TWO builds must read as clearly different silhouettes, not scaled copies. Keep her hairstyle, identity, clothing design and personality unchanged. No sexualization, no nudity.
-EXACT ORDER, left to right:
-ROW 1 (LEAN): stage0 tired mildly hunched body; stage1 awakening body; stage2 straight relaxed body; stage3 energetic confident body.
-ROW 2 (LEAN): stage4 fit athletic body; stage5 peak heroic body hands on hips; neglect1 mild slouch body; neglect2 clearly stooped weary body.
-ROW 3 (LEAN): neglect3 maximum loss of form, scrawny and hunched body; tired head-and-shoulders bust; neutral head-and-shoulders bust; focused head-and-shoulders bust.
-ROW 4 (LEAN): happy head-and-shoulders bust; proud head-and-shoulders bust; power full-body lightly flexing athletic stance; mobility full-body moderate side lunge.
-ROW 5 (STOCKY): stage0 tired mildly hunched body; stage1 awakening body; stage2 straight relaxed body; stage3 energetic confident body.
-ROW 6 (STOCKY): stage4 fit athletic body; stage5 peak heroic body hands on hips; neglect1 mild slouch body; neglect2 clearly stooped weary and softer belly body.
-ROW 7 (STOCKY): neglect3 maximum loss of form, very round-bellied and hunched body; tired head-and-shoulders bust; neutral head-and-shoulders bust; focused head-and-shoulders bust.
-ROW 8 (STOCKY): happy head-and-shoulders bust; proud head-and-shoulders bust; power full-body lightly flexing athletic stance; mobility full-body moderate side lunge.
-Exactly 32 pictures, all rows must fit fully, both lean and stocky sets equally detailed, generous clear margins. Affectionate humorous game character, recognizable expressive faces.
+Use case: identity-preserve. Create a companion transparent sprite sheet for the character in image 1, an approved new cartoon design. Image 1 is the ONLY character and state-gesture reference. Image 2 is a layout-only example of exactly FOUR columns and EIGHT rows stacked top to bottom. Draw the same exact sixteen individual sequences from image 1, row-order and expression preserved, twice. Upper four rows LEAN build: expressive narrow torso, shoulders and limb proportions, slim face. Lower four rows STOCKY build: visibly broader heavyset torso and face, thick limbs and wider stance, same identity. This is the same character with the same exaggerated hairstyle, palette, facial details, wearable accessories, wardrobe and humorous props; never reintroduce the old design from image 2. Crisp game-ready hand-inked comic finish, solid accurate vivid colors, sharp clear facial expressions, original precise gestures. Exactly 32 independent sprites, tall portrait 1:2 canvas; each group mirrors all 16 cells of image 1 in relative position. For each of the two 4x4 blocks, row 1 is 4 full bodies, row 2 is 4 full bodies, row 3 is strongest neglect full body then 3 busts, row 4 is 2 busts then power and side stretch full bodies. Large blank gaps between every column and row. Every complete body fits from hair to soles with margin, and heads are not cropped. Every bust from hair to chest with simple straight horizontal edge along chest. No floating effects, shadows on floor, checkerboard, logos, boxes, text, markings or split lines. Actual transparent PNG alpha, no background.

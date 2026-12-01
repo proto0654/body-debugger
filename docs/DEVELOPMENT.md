@@ -180,15 +180,20 @@ weight / photos are entered on the dashboard. Extra height constants in
 
 ## Character sprites
 
-Source sheets in `src/assets/character/desk-hulk/` (`sprite-sheet-stages.png`, `sprite-sheet-branches.png`, `sprite-sheet-neglect.png`, `emotions/emotions-set-*.png`) are the only art source. After replacing a sheet, re-cut the frames:
+The transparent source sheets and their generation prompts live in the
+[character art library](../src/assets/character/README.md). After replacing
+source art, re-cut the frames with Pillow and NumPy installed:
 
 ```bash
-python scripts/cut-character-sprites.py   # needs Pillow + NumPy
+python scripts/cut-character-sprites.py
+python scripts/cut-character-sprites.py --packs
 ```
 
-The script detects figures, drops the flat background from legacy sheets and writes 42 individual PNGs to `src/assets/character/desk-hulk/frames/`. The neglect sheet has authored alpha: detection uses that alpha and cropping preserves its antialiased transparency. Its three rows are levels 1/2/3 and columns are lean/average/stocky; fixed equal-cell cuts would clip the first row's shoes. Generation used the built-in `image_gen` tool with the existing stage sheet as an identity/style reference; the exact prompt is [stored beside the source](../src/assets/character/desk-hulk/sprite-sheet-neglect.prompt.txt). Do not edit `frames/` by hand. Naming and resolution rules: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-The approved [nine-character casting sheet](../src/assets/character/character-casting-sheet.png) now has 432 separate RGBA frames: three builds and sixteen states per character. Sources, exact prompts, the build comparison and regeneration commands live in the [character art library](../src/assets/character/README.md). Use `python scripts/cut-character-sprites.py --packs` for these packs. The runtime resolver and character profile support these packs alongside Desk Hulk in dashboard, popup and laboratory.
+The first command rebuilds Desk Hulk's 42 frames. The second cuts 432 frames for
+the nine additional characters and updates the ten-character build comparison.
+The cutter preserves source alpha and detects figure contours to avoid clipping
+poses that span nominal cell boundaries. See [ARCHITECTURE.md](ARCHITECTURE.md)
+for frame resolution.
 
 ## Motion
 

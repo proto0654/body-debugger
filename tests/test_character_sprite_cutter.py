@@ -11,23 +11,25 @@ MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/cut-c
 
 
 class CharacterSpriteCutterTests(unittest.TestCase):
-    def test_emotion_sheets_have_five_ordered_figures_for_each_build(self):
-        root = Path(__file__).resolve().parents[1] / "src/assets/character"
-        manifest = json.loads((root / "packs.json").read_text(encoding="utf-8"))
-        emotions = [name for name in manifest["frames"] if name.startswith("emotion-")]
-        self.assertEqual(emotions, ["emotion-tired", "emotion-neutral", "emotion-focused", "emotion-happy", "emotion-proud"])
-        self.assertEqual(manifest["emotionBuilds"], ["lean", "average", "stocky"])
-        for pack in manifest["packs"]:
-            with self.subTest(pack=pack["id"]), Image.open(root / pack["id"] / manifest["emotionSheet"]) as sheet:
-                grid = MODULE["pack_grid"](sheet, 3, 5)
-                self.assertEqual([len(row) for row in grid], [5, 5, 5])
+    def test_desk_hulk_sheets_supply_the_complete_runtime_set(self):
+        root = MODULE["CHARACTER_DIR"]
+        names = set()
+        for filename, rows in MODULE["DESK_HULK_SHEETS"].items():
+            with self.subTest(sheet=filename):
+                frames = MODULE["cut_sheet"](root / filename, rows)
+                self.assertEqual(len(frames), sum(len(row) for row in rows))
+                names.update(f"{name}.png" for name in frames)
+        shipped = {path.name for path in (root / "frames").glob("*.png")}
+        self.assertEqual(len(names), 42)
+        self.assertEqual(names, shipped)
 
     def test_shipped_frames_have_real_transparency_and_visible_artwork(self):
         root = Path(__file__).resolve().parents[1] / "src/assets/character"
         manifest = json.loads((root / "packs.json").read_text(encoding="utf-8"))
         checked = 0
-        for pack in manifest["packs"]:
-            for path in (root / pack["id"] / "frames").glob("*.png"):
+        pack_ids = ["desk-hulk", *(pack["id"] for pack in manifest["packs"])]
+        for pack_id in pack_ids:
+            for path in (root / pack_id / "frames").glob("*.png"):
                 with self.subTest(frame=str(path)), Image.open(path) as frame:
                     self.assertEqual(frame.mode, "RGBA")
                     low, high = frame.getchannel("A").getextrema()
@@ -35,7 +37,7 @@ class CharacterSpriteCutterTests(unittest.TestCase):
                     self.assertGreaterEqual(high, 200)
                     self.assertIsNotNone(frame.getbbox())
                     checked += 1
-        self.assertEqual(checked, 432)
+        self.assertEqual(checked, 474)
 
     def test_rejects_missing_figures_and_opaque_background(self):
         with self.assertRaisesRegex(ValueError, "transparent RGBA"):

@@ -149,7 +149,7 @@ Never publish a stable version from the legacy dev config; never install the leg
 ### Versioning
 
 - **Dev prerelease**: `npm version prerelease --preid dev` from the current version. If the current is `0.2.1`, this yields `0.2.2-dev.0`; repeating yields `0.2.2-dev.1`.
-- **Stable**: `npm version minor` (or `patch`) from the current line. `0.3.0` first shipped the delivery pipeline; `0.4.0` first shipped the laboratory-in-dashboard line; `0.5.0` ships the native laboratory tab and shared playback engine; `0.6.0` ships Catalog V2 (Zone×Method picker, dose, «Упражнения», optional LLM changesets); `0.7.0` ships Catalog UI (library, playground, preference board, next-breaks queue); `0.7.1` caps empty-cell LLM generate (≤24, 120 s) and surfaces provider errors; `0.7.2` restores the live countdown ring on the packaged Windows taskbar. Current Windows stable: `0.8.0`, published 2026-11-14 from commit `bd80141`; previous installer `0.7.2` for rollback. The `0.8.0` macOS assets have not yet been published.
+- **Stable**: `npm version minor` (or `patch`) from the current line. The [stable feed](https://github.com/proto0654/body-debugger-releases/releases/latest) lists the current release, and the [release history](https://github.com/proto0654/body-debugger-releases/releases) lists earlier platform installers for rollback.
 - `npm version` creates a commit and a `v*` tag. Keep the working tree clean; the publish script refuses a dirty tree.
 
 ### Local publish
@@ -164,7 +164,7 @@ npm run publish:prod   # Windows: latest.yml + normal release
 node scripts/publish-build.mjs prod mac
 ```
 
-`scripts/publish-build.mjs <channel> [win|mac]` validates the channel against the version, requires `GH_TOKEN`/`GITHUB_TOKEN`, rebuilds `out/`, runs electron-builder with `--publish never` and uploads assets with `gh release create`/`gh release upload`. `win` (default) creates the release when needed. `mac` only uploads onto an existing tag and appends the first-launch Gatekeeper note. The config `publish` block still defines the updater feed written into `app-update.yml`. electron-builder's own GitHub publisher is intentionally not used: it created the same release twice from concurrent artifact tasks, which left `dev.yml` and the blockmap out of the release.
+`scripts/publish-build.mjs <channel> [win|mac|linux]` validates the channel against the version, rebuilds `out/`, and runs electron-builder with `--publish never`. Publication requires `GH_TOKEN` or `GITHUB_TOKEN` and uses `gh release create` or `gh release upload`. `win` (default) creates the release when needed. `mac` and `linux` upload onto an existing tag and append their installation notes. Pass `--build-only` after the platform to produce and verify artifacts without GitHub credentials. The config `publish` block defines the updater feed written into `app-update.yml`.
 
 The stable Windows command produces `dist\Body-Debugger-Setup-<version>.exe`, `.blockmap` and `latest.yml`. The Mac command produces `dist/Body-Debugger-<version>-mac-arm64.zip` and `latest-mac.yml`. The dev channel produces the same sets in `dist-dev\` with `dev.yml` / `dev-mac.yml` **when the version contains `-dev.N`**. `npm run build:win`, `npm run build:mac` and `npm run build:dev` build without publishing.
 
@@ -207,7 +207,7 @@ node scripts/publish-build.mjs prod linux    # upload onto the existing release 
 2. **macos-latest** (after the Windows job) — `npm ci`; runs `node scripts/publish-build.mjs <channel> mac`; uploads the arm64 zip and `*-mac.yml`. A Mac failure leaves the Windows release in place.
 3. **ubuntu-latest** (after the Mac job, so two jobs never edit the release body at once) — `npm ci`; runs `node scripts/publish-build.mjs <channel> linux`; uploads the AppImage and `*-linux.yml`.
 
-CI runs from the public source repository [proto0654/body-debugger](https://github.com/proto0654/body-debugger) and needs a `RELEASE_TOKEN` secret: a fine-grained PAT with `Contents: Read and write` on `proto0654/body-debugger-releases`. Until the secret exists, it is dormant; the local `publish:*` commands are the primary path. The Windows job overrides the repo-local `E:` npm cache with a workspace-local `.npm-cache`; `scripts/ensure-electron.js` also falls back to the temp directory when `E:` is unavailable.
+CI runs from the public source repository [proto0654/body-debugger](https://github.com/proto0654/body-debugger). With a `RELEASE_TOKEN` secret that has `Contents: Read and write` on `proto0654/body-debugger-releases`, each job publishes its platform's assets. Without the secret, the jobs build and upload Actions artifacts. Download the three platform bundles and publish their installer files and manifests together using an authorized GitHub CLI session. The Windows job overrides the repo-local `E:` npm cache with a cache in the runner temp directory. `scripts/ensure-electron.js` falls back to the temp directory when `E:` is unavailable.
 
 Publish the release as a normal release (stable) or a prerelease (dev), never as a draft for the `latest` channel. Release notes should name the previous installer for a manual rollback.
 
@@ -245,6 +245,6 @@ Verified this way before the prompt existed on `0.2.0 → 0.2.1`: detection, dow
 | 0 | Profile split, single instance, build stamp, log file, «О программе» | Done |
 | 1 | `electron-builder` config, NSIS installer, icon, installed-build smoke test | Done |
 | 2 | `electron-updater` + IPC + tray/dashboard update UI + install gating | Done |
-| 3 | Release workflow, release checklist, tester instructions | Done — local scripts, CI workflow, personal/parallel/test flows documented; CI activates once `RELEASE_TOKEN` is configured on the public source repo |
+| 3 | Release workflow, release checklist, tester instructions | Done — CI builds installers on tags and automatically publishes when `RELEASE_TOKEN` is configured |
 | 4 | Dev prerelease channel, update prompt with progress, autostart | Implemented and partly verified — packaged prod/dev identity, dev installer/uninstall, `dev.yml`, `channel: dev`, `body-debugger-dev-updater`, prompt download/restart and stable `0.3.0` install were verified locally; the autostart toggle remains in the manual checklist |
 | 5 | Heartbeat, `beta`/`stable` split, code signing | Later |

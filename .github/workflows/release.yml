@@ -16,14 +16,19 @@ jobs:
   release:
     runs-on: windows-latest
     env:
-      # The repo-local .npmrc keeps npm on E: for development; CI has no E:.
-      NPM_CONFIG_CACHE: ${{ github.workspace }}\.npm-cache
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # The repo-local .npmrc keeps npm on E: for development; CI has no E:.
+      - name: Configure npm cache
+        shell: pwsh
+        run: |
+          $cache = Join-Path $env:RUNNER_TEMP '.npm-cache'
+          Add-Content -Path $env:GITHUB_ENV -Value "NPM_CONFIG_CACHE=$cache"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -49,13 +54,15 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Publish Windows release
+      - name: Build Windows release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           $channel = if ("${{ github.ref_name }}" -match '-') { 'dev' } else { 'prod' }
-          node scripts/publish-build.mjs $channel win
+          $publishArgs = @()
+          if (-not $env:GH_TOKEN) { $publishArgs += '--build-only' }
+          node scripts/publish-build.mjs $channel win @publishArgs
 
       - name: Upload Windows artifacts
         if: always()
@@ -91,7 +98,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Publish Mac release
+      - name: Build Mac release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
@@ -99,7 +106,11 @@ jobs:
           if [[ "${{ github.ref_name }}" == *-* ]]; then
             channel=dev
           fi
-          node scripts/publish-build.mjs "$channel" mac
+          publish_args=()
+          if [[ -z "$GH_TOKEN" ]]; then
+            publish_args+=(--build-only)
+          fi
+          node scripts/publish-build.mjs "$channel" mac "${publish_args[@]}"
 
       - name: Upload Mac artifacts
         if: always()
@@ -133,7 +144,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Publish Linux release
+      - name: Build Linux release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
@@ -141,7 +152,11 @@ jobs:
           if [[ "${{ github.ref_name }}" == *-* ]]; then
             channel=dev
           fi
-          node scripts/publish-build.mjs "$channel" linux
+          publish_args=()
+          if [[ -z "$GH_TOKEN" ]]; then
+            publish_args+=(--build-only)
+          fi
+          node scripts/publish-build.mjs "$channel" linux "${publish_args[@]}"
 
       - name: Upload Linux artifacts
         if: always()

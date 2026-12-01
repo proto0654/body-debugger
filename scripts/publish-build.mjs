@@ -4,6 +4,7 @@
  *
  *   node scripts/publish-build.mjs prod [win|mac|linux]
  *   node scripts/publish-build.mjs dev  [win|mac|linux]
+ *   node scripts/publish-build.mjs prod|dev win|mac|linux --build-only
  *
  * `win` (default) creates or updates the GitHub release with the NSIS installer
  * and `latest.yml` / `dev.yml`. `mac` uploads the Apple Silicon zip and
@@ -82,10 +83,10 @@ function ghCapture(args, env) {
   return result.stdout ?? ''
 }
 
-const channel = process.argv[2]
-const platform = process.argv[3] ?? 'win'
-if (!CHANNELS.has(channel) || !PLATFORMS.has(platform)) {
-  fail('usage: node scripts/publish-build.mjs prod|dev [win|mac|linux]')
+const [channel, platform = 'win', mode, ...extraArgs] = process.argv.slice(2)
+const buildOnly = mode === '--build-only'
+if (!CHANNELS.has(channel) || !PLATFORMS.has(platform) || (mode && !buildOnly) || extraArgs.length) {
+  fail('usage: node scripts/publish-build.mjs prod|dev [win|mac|linux] [--build-only]')
 }
 
 if (platform === 'mac' && process.platform !== 'darwin') {
@@ -108,9 +109,10 @@ if (channel === 'prod' && prerelease) {
 }
 
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
-if (!token) fail('GH_TOKEN (or GITHUB_TOKEN) is required to publish to the release repository')
-process.env.GH_TOKEN = token
-if (!commandExists(GH)) fail('the GitHub CLI (gh) is required to create the release and upload assets')
+if (!buildOnly) {
+  if (!token) fail('GH_TOKEN (or GITHUB_TOKEN) is required to publish to the release repository')
+  if (!commandExists(GH)) fail('the GitHub CLI (gh) is required to create the release and upload assets')
+}
 
 const status = spawnSync('git', ['status', '--porcelain'], {
   cwd: ROOT,
@@ -128,10 +130,10 @@ const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], {
 
 const env = {
   ...process.env,
-  GH_TOKEN: token,
   // The beta is unsigned; never try to discover a local certificate in CI.
   CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 }
+if (!buildOnly) env.GH_TOKEN = token
 if (channel === 'dev') {
   env.EP_PRE_RELEASE = 'true'
   delete env.EP_DRAFT
@@ -196,6 +198,11 @@ const artifacts = platform === 'win'
 
 for (const file of artifacts) {
   if (!existsSync(file)) fail(`expected release asset is missing: ${file}`)
+}
+
+if (buildOnly) {
+  console.log(`[publish] built ${platform} ${tag} artifacts for manual publication`)
+  process.exit(0)
 }
 
 const view = spawnSync(GH, ['release', 'view', tag, '--repo', RELEASE_REPO], {

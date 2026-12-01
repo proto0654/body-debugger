@@ -14,8 +14,8 @@ const FOCUS_DIRECTIONS: FocusDirection[] = [
 ]
 
 describe('exercise catalog', () => {
-  it('keeps the documented size of 34 exercises', () => {
-    expect(EXERCISE_CATALOG).toHaveLength(34)
+  it('keeps the documented size of 56 exercises', () => {
+    expect(EXERCISE_CATALOG).toHaveLength(56)
   })
 
   it('has unique ids and titles', () => {

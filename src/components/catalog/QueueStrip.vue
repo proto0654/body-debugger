@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ZONE_LABELS, METHOD_LABELS, ZONES, METHODS } from '@shared/constants/catalog-axes'
 import type { Method, Zone } from '@shared/types/exercise-v2'
 import { useCatalogStore } from '@/stores/catalog'
@@ -7,6 +7,7 @@ import { useQueueStore } from '@/stores/queue'
 
 const catalog = useCatalogStore()
 const queue = useQueueStore()
+const available = computed(() => catalog.resolved.filter(exercise => !catalog.unavailableReason(exercise.id)))
 const error = ref('')
 const busy = ref(false)
 async function save(action: () => Promise<void>): Promise<void> {
@@ -30,9 +31,8 @@ function slotLabel(index: number): string {
   const slot = queue.queue.slots[index]
   if (!slot || slot.kind === 'empty') return 'Автоподбор'
   if (slot.kind === 'pin') {
-    const ex = catalog.resolved.find((e) => e.id === slot.exerciseId)
-    if (!ex || ex.status !== 'active') return 'недоступно'
-    return titleOf(slot.exerciseId)
+    const title = titleOf(slot.exerciseId)
+    return catalog.unavailableReason(slot.exerciseId) ? `${title} · недоступно` : title
   }
   if (slot.axis === 'zone') return `зона: ${ZONE_LABELS[slot.key as Zone]}`
   return `метод: ${METHOD_LABELS[slot.key as Method]}`
@@ -68,7 +68,7 @@ async function setConstraint(index: number, axis: 'zone' | 'method', key: string
             <summary class="setting-chip cursor-pointer text-[10px]">В очередь</summary>
             <div class="absolute z-20 mt-1 max-h-48 w-56 overflow-y-auto rounded border border-slate-700 bg-slate-950 p-1 shadow-lg">
               <button
-                v-for="ex in catalog.resolved.filter((e) => e.status === 'active').slice(0, 40)"
+                v-for="ex in available"
                 :key="ex.id"
                 type="button"
                 class="block w-full truncate px-2 py-1 text-left text-[11px] text-slate-300 hover:bg-slate-800"
@@ -76,6 +76,7 @@ async function setConstraint(index: number, axis: 'zone' | 'method', key: string
               >
                 {{ ex.emojiFallback }} {{ ex.title }}
               </button>
+              <p v-if="!available.length" class="p-2 text-slate-400">Нет доступных упражнений.</p>
             </div>
           </details>
           <details class="relative">

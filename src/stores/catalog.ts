@@ -17,6 +17,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useSessionsStore } from '@/stores/sessions'
 import { resolveExercise } from '@shared/domain/exercise-v2'
 import { exerciseUnavailableReason } from '@shared/domain/exercise-start'
+import { useQueueStore } from './queue'
 import { useDashboardNavigation } from './dashboard-navigation'
 
 export type ExercisesSection = 'library' | 'sandbox' | 'coverage' | 'sets' | 'ai'
@@ -56,7 +57,7 @@ export const useCatalogStore = defineStore('catalog', () => {
   function unavailableReason(id: string): string | null {
     const exercise = resolved.value.find(entry => entry.id === id)
     if (!exercise) return 'Упражнение в архиве, отключено или заменено своим вариантом.'
-    return exerciseUnavailableReason(exercise, useSettingsStore().asSettings())
+    return exerciseUnavailableReason(exercise, useSettingsStore().asSettings(), useQueueStore().queue)
   }
 
   const coverage = computed((): CoverageCell[] => coverageMatrix(resolved.value))

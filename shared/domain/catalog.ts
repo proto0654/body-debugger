@@ -78,6 +78,11 @@ export function resolveCatalog(
   for (const exercise of user) {
     if (!isValidExerciseV2(exercise)) continue
     const normalized = normalizeExerciseV2(exercise)
+    // Older imports stored this default without recording where it came from.
+    if (normalized.source.batchId === LEGACY_IMPORT_BATCH_ID && normalized.contextInferred === undefined
+      && normalized.context.posture === 'standing' && normalized.context.quiet && normalized.context.noSweat) {
+      normalized.contextInferred = true
+    }
     if (normalized.status !== 'active') continue
     if (normalized.source.batchId && disabledBatches.has(normalized.source.batchId)) continue
     if (overrides[normalized.id]?.disabled) continue

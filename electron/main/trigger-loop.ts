@@ -7,6 +7,7 @@ import { ringProgress } from '../../shared/domain/tray-countdown'
 import { paintTrayPortrait, setTrayPortraitRepaint, stopTrayPortrait } from './tray-portrait'
 import { powerMonitor } from 'electron'
 import { getAvailableCatalog } from './custom-exercises'
+import { localDayIso } from '../../shared/domain/queue'
 import { pickNextExerciseDetailed } from '../../shared/domain/exercise-picker'
 import {
   consumeQueueSlot,
@@ -452,7 +453,7 @@ export function missActivePopup(): void {
 }
 
 /** Pick the next exercise from stored history + settings (CONCEPT §7 / CATALOG-V2). */
-function pickForCycle(): PickedExercise {
+function pickForCycle(): PickedExercise | null {
   const settings = getSettings()
   const picked = pickNextExerciseDetailed({
     catalog: getAvailableCatalog(),
@@ -461,6 +462,7 @@ function pickForCycle(): PickedExercise {
     now: nowDate(),
     queue: getBreakQueue()
   })
+  if (!picked) return null
   const v2 = upgradeExercise(picked.exercise)
   const scale = settings.overrides?.[picked.exercise.id]?.scale ?? 1
   const plannedSec = dose(v2.timer, settings.intervalMinutes, scale)
@@ -481,7 +483,17 @@ function trigger(reason: SessionTriggerReason, exercise?: Exercise, cyclePick?: 
 
   const sessionId = randomUUID()
   const triggeredAt = nowDate().toISOString()
-  const picked = cyclePick ?? (exercise ? { exercise, pickTrace: undefined as PickTrace | undefined } : pickForCycle())
+  const picked = cyclePick ?? (exercise
+    ? { exercise, pickTrace: undefined as PickTrace | undefined }
+    : currentRecommendation().picked)
+
+  if (!picked) {
+    if (reason === 'timer' || reason === 'idle') {
+      assignCountdown(nowMs() + intervalMs(), nowMs())
+      publishLoopState()
+    }
+    return
+  }
 
   awaiting = {
     sessionId,
@@ -497,6 +509,7 @@ function trigger(reason: SessionTriggerReason, exercise?: Exercise, cyclePick?: 
   if ('queueNotes' in picked && picked.queueNotes?.length) setLastQueueNotes(picked.queueNotes)
   try { if ('consumeQueueSlot' in picked && picked.consumeQueueSlot) consumeQueueSlot() }
   catch (cause) { awaiting = null; closePopupWindow(); throw cause }
+  recommendation = null
   clearCountdown()
   awayStartedAt = null
   setTrayState('standup')
@@ -519,24 +532,27 @@ export function triggerNow(reason: SessionTriggerReason = 'manual'): void {
   trigger(reason)
 }
 
-let recommendation: { fingerprint: string; token: string; picked: PickedExercise } | null = null
+let recommendation: { fingerprint: string; token: string; picked: PickedExercise | null } | null = null
 
 function recommendationFingerprint(): string {
   return createHash('sha256').update(JSON.stringify({
     settings: getSettings(), catalog: getAvailableCatalog(), sessions: getSnapshot().sessions,
-    queue: getBreakQueue(), minute: Math.floor(nowMs() / 60_000)
+    queue: getBreakQueue(), day: localDayIso(nowDate())
   })).digest('hex')
 }
 
-/** Read-only: calculating a recommendation must never consume the next-breaks queue. */
-export function previewNextExercise(): ExerciseRecommendation | null {
+function currentRecommendation(): NonNullable<typeof recommendation> {
   const fingerprint = recommendationFingerprint()
   if (!recommendation || recommendation.fingerprint !== fingerprint) {
     recommendation = { fingerprint, token: randomUUID(), picked: pickForCycle() }
   }
-  const exercise = getResolvedCatalogV2().find(entry => entry.id === recommendation!.picked.exercise.id)
-  if (!exercise || exerciseUnavailableReason(exercise, getSettings())) { recommendation = null; return null }
-  return { exercise: recommendation.picked.exercise, token: recommendation.token }
+  return recommendation
+}
+
+/** Read-only: calculating a recommendation must never consume the next-breaks queue. */
+export function previewNextExercise(): ExerciseRecommendation | null {
+  const { picked, token } = currentRecommendation()
+  return picked ? { exercise: picked.exercise, token } : null
 }
 
 export function startExercise(request: StartExerciseRequest): StartExerciseResult {
@@ -546,7 +562,7 @@ export function startExercise(request: StartExerciseRequest): StartExerciseResul
   }
   if (isReminderDeferred()) return { status: 'blocked', message: 'Дождитесь завершения просмотра хроники или лаборатории и короткой паузы после него.' }
   if (request?.source === 'recommendation') {
-    if (!recommendation || request.token !== recommendation.token || recommendation.fingerprint !== recommendationFingerprint()) {
+    if (!recommendation?.picked || request.token !== recommendation.token || recommendation.fingerprint !== recommendationFingerprint()) {
       return { status: 'stale', message: 'Рекомендация обновилась. Проверьте упражнение и нажмите ещё раз.' }
     }
     trigger('manual', undefined, recommendation.picked)
@@ -559,7 +575,7 @@ export function startExercise(request: StartExerciseRequest): StartExerciseResul
   const exercise = getAvailableCatalog().find(entry => entry.id === request.exerciseId)
   if (!exercise) return { status: 'unavailable', message: 'Упражнение удалено, отключено или находится в архиве.' }
   const v2 = upgradeExercise(exercise)
-  const reason = exerciseUnavailableReason(resolveExercise(v2), getSettings())
+  const reason = exerciseUnavailableReason(resolveExercise(v2), getSettings(), getBreakQueue())
   if (reason) return { status: 'unavailable', message: reason }
   const durationSec = dose(v2.timer, getSettings().intervalMinutes, getSettings().overrides[v2.id]?.scale ?? 1)
   trigger('manual', { ...exercise, durationSec })

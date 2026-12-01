@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
+import { nowDate } from '@shared/domain/clock'
 import { computed, ref } from 'vue'
 import {
   emptyQueue,
+  localDayIso,
   normalizeQueue,
   QUEUE_SLOT_DEFAULT,
   queueSummaryLabel,
@@ -9,14 +11,6 @@ import {
   type QueueSlot
 } from '@shared/domain/queue'
 import { useCatalogStore } from '@/stores/catalog'
-
-function todayIso(): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 export const useQueueStore = defineStore('breakQueue', () => {
   const queue = ref<BreakQueue>(emptyQueue())
@@ -30,7 +24,7 @@ export const useQueueStore = defineStore('breakQueue', () => {
     try {
       const payload = await window.api?.getBreakQueue?.()
       if (payload) {
-        queue.value = normalizeQueue(payload, todayIso())
+        queue.value = normalizeQueue(payload, localDayIso(nowDate()))
         return
       }
     } catch (cause) {
@@ -45,7 +39,7 @@ export const useQueueStore = defineStore('breakQueue', () => {
     try {
       const saved = await window.api?.saveBreakQueue?.(next)
       if (!saved) throw new Error('Queue bridge unavailable')
-      queue.value = normalizeQueue(saved, todayIso())
+      queue.value = normalizeQueue(saved, localDayIso(nowDate()))
     } catch (cause) {
       queue.value = previous
       console.warn('[queue] saveBreakQueue failed', cause)
@@ -69,7 +63,7 @@ export const useQueueStore = defineStore('breakQueue', () => {
   }
 
   async function excludeToday(exerciseId: string): Promise<void> {
-    const day = todayIso()
+    const day = localDayIso(nowDate())
     const excludeTodayIds = queue.value.excludeDay === day ? [...queue.value.excludeToday] : []
     if (!excludeTodayIds.includes(exerciseId)) excludeTodayIds.push(exerciseId)
     await persist({ ...queue.value, excludeToday: excludeTodayIds, excludeDay: day })

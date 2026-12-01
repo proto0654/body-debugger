@@ -4,6 +4,7 @@ import AiProposalPanel from '@/components/ai/AiProposalPanel.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { usePhotosStore } from '@/stores/photos'
 import { THEMES } from '@shared/constants/themes'
+import type { ExerciseLocation } from '@shared/types/settings'
 import { EQUIPMENT_CATALOG } from '@shared/constants/equipment'
 import { SOUND_CUES, SOUND_CUE_LABELS } from '@shared/domain/sounds'
 import { createSoundPlayer } from '@/sounds'
@@ -12,6 +13,22 @@ const props = withDefaults(defineProps<{ group?: 'all' | 'selection' | 'presenta
 const settings = useSettingsStore()
 const error = ref('')
 const busy = ref(false)
+const inventoryLocation = ref<ExerciseLocation>(settings.location.active)
+const inventory = computed(() => inventoryLocation.value === 'office' ? settings.location.office.inventory : settings.inventory)
+const officeConditions = [
+  { key: 'quiet', label: 'Тихо' },
+  { key: 'noSweat', label: 'Без пота' },
+  { key: 'noFloor', label: 'Без упражнений на полу' }
+] as const
+
+function toggleEquipment(id: string): Promise<void> {
+  if (inventoryLocation.value === 'home') return settings.toggleInventoryItem(id)
+  const { enabled, items } = inventory.value
+  return settings.setOfficeInventory({
+    enabled,
+    items: items.includes(id) ? items.filter(item => item !== id) : [...items, id]
+  })
+}
 const layers = [
   { key: 'inventory', id: 'inventory-controls', title: 'Инвентарь', hint: 'Подбор учитывает оборудование, которое есть под рукой.' },
   { key: 'ai', id: 'ai-controls', title: 'Импорт из AI', hint: 'Управление наборами и генерацией — на вкладке «Упражнения».' },
@@ -42,7 +59,9 @@ async function save(action: () => Promise<unknown>): Promise<void> {
 }
 async function setLayer(key: keyof typeof setters, enabled: boolean): Promise<void> {
   await save(async () => {
-    await setters[key](enabled)
+    if (key === 'inventory' && inventoryLocation.value === 'office') {
+      await settings.setOfficeInventory({ ...inventory.value, enabled })
+    } else await setters[key](enabled)
     if (key === 'photos' && enabled) await usePhotosStore().refresh()
   })
 }
@@ -61,7 +80,7 @@ function openExercisesTab(): void {
           <button v-if="layer.key === 'ai'" type="button" class="mt-2 text-xs text-emerald-400 hover:text-emerald-300" @click="openExercisesTab">Открыть «Упражнения» →</button>
         </div>
         <div class="flex gap-1"><button v-for="enabled in [false, true]" :key="String(enabled)" type="button" class="setting-chip" :disabled="busy"
-          :aria-label="`${layer.title}: ${enabled ? 'включить' : 'выключить'}`" :aria-pressed="settings[layer.key].enabled === enabled"
+          :aria-label="`${layer.title}: ${enabled ? 'включить' : 'выключить'}`" :aria-pressed="(layer.key === 'inventory' ? inventory.enabled : settings[layer.key].enabled) === enabled"
           @click="setLayer(layer.key, enabled)">{{ enabled ? 'Вкл' : 'Выкл' }}</button></div>
       </div>
       <template v-if="layer.key === 'sound' && settings.sound.enabled">
@@ -80,9 +99,22 @@ function openExercisesTab(): void {
           <p class="mt-2 text-xs text-slate-400">Прослушивание использует минимум 10% громкости, даже при нулевом уровне.</p>
         </details>
       </template>
-      <div v-if="layer.key === 'inventory' && settings.inventory.enabled" class="equipment-slots" data-testid="inventory-items">
+      <fieldset v-if="layer.key === 'inventory'" class="flex flex-wrap gap-2">
+        <legend class="mb-2 text-xs text-slate-400">Где находится инвентарь</legend>
+        <button type="button" class="setting-chip" :aria-pressed="inventoryLocation === 'home'" @click="inventoryLocation = 'home'">Дом</button>
+        <button type="button" class="setting-chip" :aria-pressed="inventoryLocation === 'office'" @click="inventoryLocation = 'office'">Офис</button>
+      </fieldset>
+      <fieldset v-if="layer.key === 'inventory' && inventoryLocation === 'office'" :disabled="busy" class="flex flex-wrap gap-3">
+        <legend class="mb-2 text-xs text-slate-400">Условия в офисе</legend>
+        <label v-for="condition in officeConditions" :key="condition.key" class="flex items-center gap-2 text-sm">
+          <input type="checkbox" :checked="settings.location.office[condition.key]"
+            @change="save(() => settings.setOfficeCondition(condition.key, ($event.target as HTMLInputElement).checked))">
+          {{ condition.label }}
+        </label>
+      </fieldset>
+      <div v-if="layer.key === 'inventory' && inventory.enabled" class="equipment-slots" data-testid="inventory-items">
         <button v-for="item in EQUIPMENT_CATALOG" :key="item.id" type="button" class="setting-chip equipment-slot" :disabled="busy"
-          :aria-pressed="settings.inventory.items.includes(item.id)" @click="save(() => settings.toggleInventoryItem(item.id))">
+          :aria-pressed="inventory.items.includes(item.id)" @click="save(() => toggleEquipment(item.id))">
           <span aria-hidden="true">{{ item.emoji }}</span>{{ item.title }}
         </button>
       </div>

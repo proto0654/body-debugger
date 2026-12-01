@@ -1,8 +1,13 @@
+import { normalizeExerciseLocation } from '@shared/domain/exercise-location'
+import { normalizeExerciseBuild } from '@shared/constants/exercise-sets'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, toRaw } from 'vue'
 import type {
   AppSettings,
   ExercisePickerMode,
+  ExerciseLocation,
+  OfficeExerciseSettings,
+  ExerciseBuildSettings,
   InventorySettings,
   SessionExtrasSettings,
   AiSettings,
@@ -71,6 +76,8 @@ export const useSettingsStore = defineStore('settings', () => {
     shareProgress: false
   })
   const pickerMode = ref<ExercisePickerMode>(DEFAULT_PICKER_MODE)
+  const location = ref(normalizeExerciseLocation())
+  const exerciseBuild = ref(normalizeExerciseBuild())
   const inventory = ref<InventorySettings>({ enabled: false, items: [] })
   const sessionExtras = ref<SessionExtrasSettings>({ enabled: false })
   const ai = ref<AiSettings>({ enabled: false })
@@ -102,6 +109,8 @@ export const useSettingsStore = defineStore('settings', () => {
       autoTune: autoTune.value,
       llm: { ...llm.value },
       pickerMode: pickerMode.value,
+      location: normalizeExerciseLocation(location.value),
+      exerciseBuild: { ...exerciseBuild.value },
       inventory: {
         enabled: inventory.value.enabled,
         items: [...inventory.value.items]
@@ -136,6 +145,8 @@ export const useSettingsStore = defineStore('settings', () => {
     autoTune.value = next.autoTune ?? 'suggest'
     llm.value = { ...(next.llm ?? llm.value) }
     pickerMode.value = isPickerMode(next.pickerMode) ? next.pickerMode : DEFAULT_PICKER_MODE
+    location.value = normalizeExerciseLocation(next.location)
+    exerciseBuild.value = normalizeExerciseBuild(next.exerciseBuild)
     inventory.value = {
       enabled: next.inventory.enabled,
       items: [...next.inventory.items]
@@ -321,6 +332,40 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
+  async function saveLocation(next: typeof location.value): Promise<void> {
+    const previous = location.value
+    location.value = next
+    try { await persist() }
+    catch (cause) {
+      if (toRaw(location.value) === next) location.value = previous
+      throw cause
+    }
+  }
+
+  async function setExerciseLocation(active: ExerciseLocation): Promise<void> {
+    if (location.value.active === active) return
+    await saveLocation({ ...location.value, active })
+  }
+
+  async function setOfficeCondition(key: 'quiet' | 'noSweat' | 'noFloor', enabled: boolean): Promise<void> {
+    await saveLocation({ ...location.value, office: { ...location.value.office, [key]: enabled } })
+  }
+
+  async function setOfficeInventory(inventory: OfficeExerciseSettings['inventory']): Promise<void> {
+    await saveLocation({ ...location.value, office: { ...location.value.office, inventory } })
+  }
+
+  async function setExerciseBuild(build: ExerciseBuildSettings): Promise<void> {
+    const previous = exerciseBuild.value
+    const next = normalizeExerciseBuild(build)
+    exerciseBuild.value = next
+    try { await persist() }
+    catch (cause) {
+      if (toRaw(exerciseBuild.value) === next) exerciseBuild.value = previous
+      throw cause
+    }
+  }
+
   async function setInventoryEnabled(next: boolean): Promise<void> {
     if (inventory.value.enabled === next) return
     inventory.value = { ...inventory.value, items: [...inventory.value.items], enabled: next }
@@ -412,6 +457,12 @@ export const useSettingsStore = defineStore('settings', () => {
     llm,
     pickerMode,
     inventory,
+    location,
+    exerciseBuild,
+    setExerciseLocation,
+    setOfficeCondition,
+    setOfficeInventory,
+    setExerciseBuild,
     sessionExtras,
     ai,
     photos,

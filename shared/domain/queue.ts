@@ -3,7 +3,8 @@
 import type { Method, Zone } from '../types/exercise-v2'
 import { isMethod, isZone } from '../constants/catalog-axes'
 import type { PickInput } from './picker'
-import { explainPick } from './picker'
+import { nowDate } from './clock'
+import { exerciseFilterReason } from './picker'
 
 export const QUEUE_SLOT_MAX = 5
 export const QUEUE_SLOT_DEFAULT = 3
@@ -31,7 +32,7 @@ export interface ApplyQueueResult {
   /** When a pin wins, force this id after filters pass. */
   forcedId?: string
   notes: QueueSkipNote[]
-  /** Whether the first non-empty slot was consumed conceptually (caller persists). */
+  /** Whether the first slot was consumed conceptually (caller persists). */
   consumeSlot: boolean
 }
 
@@ -71,7 +72,7 @@ export function normalizeQueue(raw: unknown, todayIso: string): BreakQueue {
   return { slots: slots.slice(0, QUEUE_SLOT_MAX), excludeToday, excludeDay: todayIso }
 }
 
-function localDayIso(now: Date): string {
+export function localDayIso(now: Date): string {
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
@@ -83,10 +84,11 @@ function localDayIso(now: Date): string {
  * Pin that fails hard filters → skip note + normal pick (slot still consumed).
  */
 export function applyQueue(input: PickInput, queue: BreakQueue): ApplyQueueResult {
-  const now = input.now ?? new Date()
+  const now = input.now ?? nowDate()
   const today = localDayIso(now)
   const notes: QueueSkipNote[] = []
-  let catalog = input.catalog.filter((exercise) => {
+  input = { ...input, historyCatalog: input.historyCatalog ?? input.catalog }
+  const catalog = input.catalog.filter((exercise) => {
     if (queue.excludeDay === today && queue.excludeToday.includes(exercise.id)) {
       return false
     }
@@ -103,7 +105,7 @@ export function applyQueue(input: PickInput, queue: BreakQueue): ApplyQueueResul
 
   const first = queue.slots[0]
   if (!first || first.kind === 'empty') {
-    return { input: { ...input, catalog }, notes, consumeSlot: false }
+    return { input: { ...input, catalog }, notes, consumeSlot: queue.slots.some(slot => slot.kind !== 'empty') }
   }
 
   if (first.kind === 'constraint') {
@@ -111,10 +113,11 @@ export function applyQueue(input: PickInput, queue: BreakQueue): ApplyQueueResul
       if (first.axis === 'zone') return exercise.dominantZone === first.key
       return exercise.method === first.key
     })
+    const hasMatch = narrowed.some(exercise => !exerciseFilterReason(exercise, input))
     return {
-      input: { ...input, catalog: narrowed.length > 0 ? narrowed : catalog },
+      input: { ...input, catalog: hasMatch ? narrowed : catalog },
       notes:
-        narrowed.length === 0
+        !hasMatch
           ? [
               ...notes,
               {
@@ -139,13 +142,12 @@ export function applyQueue(input: PickInput, queue: BreakQueue): ApplyQueueResul
     return { input: { ...input, catalog }, notes, consumeSlot: true }
   }
 
-  const probe = explainPick({ ...input, catalog: [pinned] }, 1)
-  const candidate = probe.candidates[0]
-  if (candidate?.filteredBy) {
+  const filterReason = exerciseFilterReason(pinned, input)
+  if (filterReason) {
     notes.push({
       reason: 'pin_filtered',
       exerciseId: first.exerciseId,
-      detail: `закреплённое отфильтровано: ${candidate.filteredBy}`
+      detail: `закреплённое отфильтровано: ${filterReason}`
     })
     return { input: { ...input, catalog }, notes, consumeSlot: true }
   }

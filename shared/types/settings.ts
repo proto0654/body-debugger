@@ -21,6 +21,25 @@ export interface InventorySettings {
   items: string[]
 }
 
+export type ExerciseLocation = 'home' | 'office'
+
+export interface OfficeExerciseSettings {
+  inventory: InventorySettings
+  quiet: boolean
+  noSweat: boolean
+  noFloor: boolean
+}
+
+export interface ExerciseLocationSettings {
+  active: ExerciseLocation
+  office: OfficeExerciseSettings
+}
+
+export interface ExerciseBuildSettings {
+  primary: string | null
+  accent: string | null
+}
+
 export interface SessionExtrasSettings {
   /** Show the optional details block (reps / feeling / weight) in the popup */
   enabled: boolean
@@ -66,7 +85,10 @@ export interface AppSettings {
   autoTune: AutoTuneMode
   llm: LlmSettings
   pickerMode: ExercisePickerMode
+  /** Home inventory. Existing profiles already store it under this key. */
   inventory: InventorySettings
+  location?: ExerciseLocationSettings
+  exerciseBuild?: ExerciseBuildSettings
   sessionExtras: SessionExtrasSettings
   ai: AiSettings
   photos: PhotoSettings

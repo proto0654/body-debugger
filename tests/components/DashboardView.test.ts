@@ -88,24 +88,38 @@ afterEach(() => {
 })
 
 describe('DashboardView — optional layers', () => {
-  it('keeps the primary sections and groups identity and build in the character section', async () => {
+  it('opens identity and build beside the main character scene', async () => {
     wrapper = mountDashboard()
     expect(wrapper.get('nav[aria-label="Разделы приложения"]').findAll('button').map(button => button.text()))
-      .toEqual(['Сегодня', 'Упражнения', 'Персонаж', 'Прогресс'])
-    await wrapper.findAll('nav button').find(button => button.text() === 'Персонаж')!.trigger('click')
+      .toEqual(['Сегодня', 'Упражнения', 'Прогресс'])
+    await wrapper.findAll('button').find(button => button.text() === 'Примерить образ')!.trigger('click')
     expect(wrapper.findAll('[data-character-pack]')).toHaveLength(10)
     expect(wrapper.findAll('[data-build]')).toHaveLength(3)
-    await wrapper.findAll('button').find(button => button.text() === 'Развитие')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Путь героя')!.trigger('click')
     expect(wrapper.find('[data-testid="character-journey"] .journey-stages').exists()).toBe(true)
   })
 
   it('keeps the real-history chronicle free of manual state overrides', async () => {
     wrapper = mountDashboard([makeSession({ exerciseId: 'neck-tilts' })])
-    await wrapper.findAll('nav button').find(button => button.text() === 'Персонаж')!.trigger('click')
-    await wrapper.findAll('button').find(button => button.text() === 'Хроника')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Моя история')!.trigger('click')
     expect(wrapper.find('[data-testid="manual-character-controls"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="chronicle"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="chronicle-transport"]').exists()).toBe(true)
+  })
+
+  it('previews a named sample on the current scene and returns without adding sessions', async () => {
+    wrapper = mountDashboard()
+    const portrait = wrapper.get('[data-testid="character-scene"]').element
+    await wrapper.get('select[aria-label="Пример развития"]').setValue('growth')
+    expect(wrapper.get('[data-testid="chronicle-transport"]').text()).toContain('От новичка до пика')
+    const slider = wrapper.get<HTMLInputElement>('input[aria-label="Позиция в истории"]')
+    await slider.setValue(slider.attributes('max')!)
+    expect(wrapper.get('[data-testid="character-scene"]').element).toBe(portrait)
+    expect(wrapper.get('[data-testid="character-scene"]').text()).toContain('Форма 6 / 6')
+    expect(useSessionsStore().history).toHaveLength(0)
+    await wrapper.findAll('button').find(button => button.text() === 'К моему персонажу')!.trigger('click')
+    expect(wrapper.get('[data-testid="character-scene"]').text()).toContain('Форма 1 / 6')
+    expect(wrapper.find('[data-testid="chronicle-transport"]').exists()).toBe(false)
   })
 
   it('opens the laboratory host tab', async () => {

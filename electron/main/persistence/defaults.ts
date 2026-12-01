@@ -17,6 +17,8 @@ import {
   normalizeProfileStrength
 } from '../../../shared/domain/focus-v2'
 import { PROFILE_STRENGTH_DEFAULT } from '../../../shared/constants/catalog-tuning'
+import { normalizeExerciseLocation } from '../../../shared/domain/exercise-location'
+import { normalizeExerciseBuild } from '../../../shared/constants/exercise-sets'
 import type { AppSettings } from '../../../shared/types/settings'
 import type {
   AutoTuneMode,
@@ -58,6 +60,8 @@ export function defaultSettings(): AppSettings {
     llm: defaultLlm(),
     pickerMode: DEFAULT_PICKER_MODE,
     inventory: { enabled: false, items: [] },
+    location: normalizeExerciseLocation(),
+    exerciseBuild: normalizeExerciseBuild(),
     sessionExtras: { enabled: false },
     ai: { enabled: false },
     photos: { enabled: false },
@@ -97,6 +101,8 @@ export function normalizeSettings(stored: Partial<AppSettings> | null | undefine
     scaleHistory: normalizeScaleHistory(storedRecord.scaleHistory),
     autoTune: normalizeAutoTune(storedRecord.autoTune),
     llm: normalizeLlm(storedRecord.llm, base.llm),
+    location: normalizeExerciseLocation(stored.location),
+    exerciseBuild: normalizeExerciseBuild(stored.exerciseBuild),
     inventory: {
       ...base.inventory,
       ...stored.inventory,

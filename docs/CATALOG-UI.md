@@ -15,12 +15,12 @@ Goal: choose an exercise, understand the movement, start a break, and review its
 
 ## 1. Navigation
 
-Primary sections: «Сегодня», «Упражнения», «Персонаж», «Прогресс». Settings are a separate utility entry. Navigation uses `#/dashboard?tab=...&section=...`, with optional `exercise` and AI `task` parameters; browser Back restores the selected location. Legacy calendar/stats and laboratory/playground links remain supported.
+Primary sections are «Сегодня», «Упражнения» and «Прогресс». The character scene is the home screen under «Сегодня». Existing character links open the corresponding view on that scene. Settings are a separate utility entry. Navigation uses `#/dashboard?tab=...&section=...`, with optional `exercise` and AI `task` parameters; browser Back restores the selected location. Legacy calendar/stats and laboratory/playground links remain supported.
 
 | Exercise subsection | Purpose |
 |---|---|
 | **Каталог** | Search, basic zone/availability filters, text instruction and explicit exercise start |
-| **Подбор под меня** | Mode, priorities, temporary accents, dose hints, equipment and physical limitations |
+| **Подбор под меня** | Mode, priorities, temporary accents, dose hints, equipment by location, Office conditions and physical limitations |
 | **Наборы** | Existing set management and dose-hint approval/revert |
 | **Следующие перерывы** | Keyboard-accessible queue editing |
 | **ИИ-помощник** | Task → request preview → proposals → reviewed application |
@@ -35,9 +35,9 @@ Rows show title, calculated duration, direction and equipment. The preview conta
 
 ## 3. Main-owned preview and launch
 
-`previewNextExercise` computes the normal picker result without side effects and returns an ephemeral token, or null when there is no eligible recommendation. The token is invalidated by relevant state changes and the next minute. Previewing does not reserve the future automatic pick.
+`previewNextExercise` computes the normal picker result without side effects and returns an ephemeral token, or null when there is no eligible recommendation. The recommendation stays stable until the catalog, settings, history, queue or local day changes. The next automatic or tray break uses the same recommendation while those inputs still match.
 
-`startExercise` distinguishes recommendation and catalog sources. A recommendation must match its current token; stale requests require review and another click. Only its successful popup creation consumes the corresponding queue slot. An explicit catalog start leaves the queue untouched, resolves the exercise in main and calculates the current dose. Existing popups are focused; playback/grace blocks new launches; manual starts remain available while paused.
+`startExercise` distinguishes recommendation and catalog sources. A recommendation must match its current token; stale requests require review and another click. A successful automatic or recommendation popup advances the queue. An empty first slot allows a normal pick and still advances later assignments. An explicit catalog start leaves the queue untouched, resolves the exercise in main, applies daily exclusions and uses the current dose. Existing popups are focused; playback/grace blocks new launches; manual starts remain available while paused.
 
 V2 metadata (timer, intensity, zones, conditions and physical limitations) survives the legacy popup adapter. A failed queue write or popup creation does not consume the queued exercise. The existing tray/openPopup path remains available.
 
@@ -51,9 +51,15 @@ Main computes proposal titles, actions and field comparisons from the actual app
 
 ## 5. Character fitting and progress
 
-Appearance drafts live in Pinia and do not write until Apply. Pack and build use the existing independent persistence operations; partial failure retains the remaining draft and shows saved values. Cancel restores the saved appearance. Earned form/branch and temporary condition are distinct from cosmetic choices. Voice preview lives with the character; global audio remains in settings. The chronicle is read-only, with manual state controls confined to the laboratory.
+Appearance drafts live in Pinia and do not write until Apply. Pack and build use the existing independent persistence operations; partial failure retains the remaining draft and shows saved values. Cancel restores the saved appearance. Earned form/branch and temporary condition are distinct from cosmetic choices. Voice preview lives with the character; global audio remains in settings. The scene shows the selected appearance during fitting. Real history and the six named sample stories render in the same scene. Real history can use native preview playback. Sample playback moves only the local timeline cursor, independently of personal progress. Manual state controls live in the laboratory.
 
 Progress keeps the calendar/statistics and enabled diaries. Disabled weight/photo diaries have compact opt-in actions. The contextual AI entry opens the same assistant with the tune task.
+
+### Exercise build and location
+
+The scene shows the active location and the exercise build. The primary set and optional accent change the relative weight of eligible movements. Set controls show their current availability and explain when a theme has no matches. Home uses the existing inventory field. Office has a separate inventory and defaults to quiet, low-sweat movements performed seated or standing. Each condition can be switched independently.
+
+The popup shows posture beside duration when the exercise declares it. Legacy entries with inferred posture omit that label.
 
 ## 6. Pure helpers (`shared/domain/catalog-sandbox.ts`, `queue.ts`)
 

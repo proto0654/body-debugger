@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { METHOD_LABELS, ZONE_LABELS, ZONES } from '@shared/constants/catalog-axes'
+import { SHIPPED_BATCH_ID } from '@shared/domain/catalog'
+import { cyclePickInput } from '@shared/domain/exercise-picker'
+import { inventoryAt } from '@shared/domain/exercise-location'
+import { applyQueue } from '@shared/domain/queue'
+import { useRuntimeStore } from '@/stores/runtime'
 import { explainPick } from '@shared/domain/picker'
 import type { ExerciseV2Resolved } from '@shared/types/exercise-v2'
 import FilterRail from '@/components/catalog/FilterRail.vue'
@@ -28,16 +33,13 @@ watch(() => view.filters.status, status => { if (status === 'archived') view.fil
 onMounted(async () => { await nextTick(); if (listElement.value) listElement.value.scrollTop = view.scrollTop })
 onBeforeUnmount(() => { if (listElement.value) view.scrollTop = listElement.value.scrollTop })
 
-const pickInput = computed(() => ({
-  catalog: catalog.resolved,
-  recentSessions: sessions.history,
-  settings: settings.asSettings(),
-  focus: settings.focusV2,
-  profileStrength: settings.profileStrength,
-  overrides: settings.overrides,
-  limitations: settings.limitations,
-  useShareProfile: true as const
-}))
+const runtime = useRuntimeStore()
+const pickInput = computed(() => {
+  // Read the runtime clock when laboratory playback changes it.
+  void runtime.revision
+  const input = cyclePickInput(catalog.resolved, settings.asSettings(), sessions.history)
+  return applyQueue(input, queue.queue).input
+})
 
 const explanation = computed(() => explainPick(pickInput.value, 1))
 
@@ -58,7 +60,7 @@ const hintMap = computed(() => {
 
 const filtered = computed(() => {
   const f = view.filters
-  const inventory = settings.asSettings().inventory
+  const inventory = inventoryAt(settings.asSettings())
   let list = [...catalog.library]
 
   if (f.query.trim()) {
@@ -73,7 +75,7 @@ const filtered = computed(() => {
   list = list.filter((ex) => ex.timer.defaultSec >= f.timerMin && ex.timer.defaultSec <= f.timerMax)
   if (f.status !== 'all') list = list.filter((ex) => ex.status === f.status)
   if (f.source !== 'all') list = list.filter((ex) => ex.source.kind === f.source)
-  if (f.batchId) list = list.filter((ex) => ex.source.batchId === f.batchId)
+  if (f.batchId) list = list.filter((ex) => (ex.source.kind === 'shipped' ? SHIPPED_BATCH_ID : ex.source.batchId) === f.batchId)
   if (f.hintsOnly) list = list.filter((ex) => (hintMap.value.get(ex.id)?.length ?? 0) > 0)
   if (f.equipmentIds.length) {
     list = list.filter((ex) => (ex.equipment ?? []).some((id) => f.equipmentIds.includes(id)))

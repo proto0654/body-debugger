@@ -186,7 +186,12 @@ const timeLabel = computed(() => {
   return state.phase === 'preparing' || state.phase === 'switching'
     ? String(Math.ceil(state.remainingMs / 1000)) : formatCountdown(state.remainingMs)
 })
-const doseLabel = computed(() => `${sessions.current?.durationSec ?? 0} с${timerState.value.perSide ? ' на сторону' : ''}`)
+const postureLabels = { seated: 'Сидя', standing: 'Стоя', floor: 'На полу' }
+const doseLabel = computed(() => {
+  const posture = sessions.currentExercise?.context?.posture
+  const seconds = sessions.current?.durationSec ?? 0
+  return `${seconds} с${timerState.value.perSide ? ' на сторону' : ''}${posture ? ` · ${postureLabels[posture]}` : ''}`
+})
 const totalLabel = computed(() => formatCountdown(timerState.value.totalMs).replace(/^0/, ''))
 const isUrgent = computed(
   () => !leaving.value && ['first', 'second'].includes(timerState.value.phase)

@@ -59,6 +59,7 @@ const FACTOR_LABELS: Record<PickFactor['key'], string> = {
   today: 'Нагрузка сегодня',
   method: 'Метод',
   neglect: 'Запуск зоны',
+  set: 'Сет',
   profile: 'Профиль',
   mode: 'Режим'
 }

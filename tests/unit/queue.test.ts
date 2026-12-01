@@ -27,6 +27,15 @@ describe('normalizeQueue', () => {
 })
 
 describe('applyQueue', () => {
+  it('advances a blank break before the first assignment without applying it early', () => {
+    const queue = emptyQueue()
+    queue.slots[1] = { kind: 'pin', exerciseId: input().catalog[0]!.id }
+    const next = applyQueue(input(), queue)
+    expect(next.consumeSlot).toBe(true)
+    expect(next.forcedId).toBeUndefined()
+    expect(applyQueue(input(), shiftQueue(queue)).forcedId).toBe(input().catalog[0]!.id)
+  })
+
   it('forces a valid pin', () => {
     const base = input()
     const id = base.catalog[0]!.id

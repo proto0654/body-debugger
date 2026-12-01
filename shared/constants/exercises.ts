@@ -1,4 +1,5 @@
 import type { Exercise, ExerciseDifficulty, ExerciseGroup } from '../types/exercise'
+import { ADDITIONAL_EXERCISES } from './additional-exercises'
 import { applyShippedV2Tags } from './exercise-v2-tags'
 
 /**
@@ -411,9 +412,10 @@ const ENTRIES: CatalogEntry[] = [
   }
 ]
 
-export const EXERCISE_CATALOG: Exercise[] = ENTRIES.map((entry) =>
-  applyShippedV2Tags({ ...entry })
-)
+export const EXERCISE_CATALOG: Exercise[] = [
+  ...ENTRIES.map(applyShippedV2Tags),
+  ...ADDITIONAL_EXERCISES
+]
 
 /** Last-resort exercise when every candidate is filtered out. */
 export const FALLBACK_EXERCISE: Exercise = EXERCISE_CATALOG[0]

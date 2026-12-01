@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultProgress, defaultSettings } from '../../electron/main/persistence/defaults'
+import { EXERCISE_CATALOG } from '@shared/constants/exercises'
 import type { AppSettings } from '@shared/types/settings'
 import type { Feeling, Session, SessionStatus } from '@shared/types/session'
 import type { TrayState } from '@shared/types/events'
@@ -144,6 +145,14 @@ afterEach(() => {
 })
 
 describe('trigger loop — manual trigger', () => {
+  it('keeps the popup closed when every exercise is unavailable', async () => {
+    mocks.settings.current.overrides = Object.fromEntries(EXERCISE_CATALOG.map(exercise => [exercise.id, { disabled: true }]))
+    loop = await loadLoop()
+    expect(loop.previewNextExercise()).toBeNull()
+    loop.triggerNow()
+    expect(mocks.createPopupWindow).not.toHaveBeenCalled()
+  })
+
   it('rejects a result for a different active session', async () => {
     loop = await loadLoop()
     loop.triggerNow('manual')

@@ -22,8 +22,7 @@ describe('exercise-v2 upgrade', () => {
     expect(roundTrip.zones).toEqual(source.zones)
     expect(roundTrip.intensity).toBe(source.intensity)
   })
-  it('upgrades all 34 shipped exercises to valid ExerciseV2', () => {
-    expect(EXERCISE_CATALOG).toHaveLength(34)
+  it('upgrades all shipped exercises to valid ExerciseV2', () => {
     for (const v1 of EXERCISE_CATALOG) {
       const v2 = upgradeExercise(v1)
       expect(isValidExerciseV2(v2), v1.id).toBe(true)
@@ -55,12 +54,16 @@ describe('exercise-v2 upgrade', () => {
     expect(dominantZone(march.zones)).toBe('full')
   })
 
-  it('keeps hand-retagged fields for every shipped id', () => {
+  it('keeps explicit V2 fields for every shipped id', () => {
     expect(Object.keys(SHIPPED_V2_TAGS)).toHaveLength(34)
     for (const v1 of EXERCISE_CATALOG) {
-      expect(SHIPPED_V2_TAGS[v1.id], v1.id).toBeTruthy()
-      expect(v1.method).toBe(SHIPPED_V2_TAGS[v1.id]!.method)
-      expect(v1.context?.posture).toBe(SHIPPED_V2_TAGS[v1.id]!.context.posture)
+      const tag = SHIPPED_V2_TAGS[v1.id]
+      if (tag) {
+        expect(v1.method).toBe(tag.method)
+        expect(v1.context?.posture).toBe(tag.context.posture)
+      }
+      expect(v1.method, v1.id).toBeTruthy()
+      expect(v1.context, v1.id).toBeTruthy()
       const v2 = upgradeExercise(v1)
       expect(v2.method).toBe(v1.method)
       expect(v2.context.posture).toBe(v1.context!.posture)

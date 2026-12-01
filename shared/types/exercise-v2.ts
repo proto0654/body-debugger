@@ -46,6 +46,8 @@ export interface ExerciseV2 {
   reps?: ExerciseReps
   equipment?: string[]
   context: ExerciseContext
+  /** Context was inferred during conversion of a legacy record. */
+  contextInferred?: boolean
   avoidIf?: Limitation[]
   modificationOf?: string
   emojiFallback: string

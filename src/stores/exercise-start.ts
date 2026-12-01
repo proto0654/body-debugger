@@ -7,6 +7,7 @@ export const useExerciseStartStore = defineStore('exerciseStart', () => {
   const recommendation = ref<ExerciseRecommendation | null>(null)
   const busy = ref(false)
   const error = ref('')
+  const noExercise = 'Нет доступных упражнений. Проверьте место, ограничения и инвентарь.'
   let loadSequence = 0
   async function refresh(): Promise<void> {
     const sequence = ++loadSequence
@@ -14,7 +15,8 @@ export const useExerciseStartStore = defineStore('exerciseStart', () => {
       const next = await window.api?.previewNextExercise?.()
       if (sequence === loadSequence) {
         recommendation.value = next ?? null
-        if (next === null) error.value = 'Нет доступных упражнений. Проверьте ограничения и инвентарь в подборе под себя.'
+        if (next === null) error.value = noExercise
+        else if (error.value === noExercise) error.value = ''
       }
     } catch (cause) {
       if (sequence !== loadSequence) return

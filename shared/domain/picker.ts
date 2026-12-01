@@ -28,12 +28,15 @@ import { intensityCap } from './dose'
 import { dominantZone } from './exercise-v2'
 import { effectiveFocus, emptyFocusV2 } from './focus-v2'
 import { nowDate } from './clock'
+import { inventoryAt } from './exercise-location'
+import { exerciseSet, matchesExerciseSet } from '../constants/exercise-sets'
 
 const DAY_MS = 86_400_000
 const ROTATION_ORDER: Zone[] = ['upper', 'lower', 'core', 'full']
 
 export interface PickInput {
   catalog: readonly ExerciseV2Resolved[]
+  historyCatalog?: readonly ExerciseV2Resolved[]
   recentSessions: readonly Session[]
   settings: AppSettings
   focus?: FocusV2
@@ -50,7 +53,7 @@ export interface PickInput {
 export type FilterReason = 'inventory' | 'intensityCap' | 'avoidIf' | 'context' | 'archived'
 
 export interface PickFactor {
-  key: 'prev' | 'today' | 'method' | 'neglect' | 'profile' | 'mode'
+  key: 'prev' | 'today' | 'method' | 'neglect' | 'profile' | 'mode' | 'set'
   mult: number
   note: string
 }
@@ -279,15 +282,16 @@ function effectiveLambda(settings: AppSettings, profileStrength: number): number
   return Math.min(PROFILE_STRENGTH_MAX, scaled)
 }
 
-function hardFilter(
+export function exerciseFilterReason(
   exercise: ExerciseV2Resolved,
   input: PickInput
 ): FilterReason | null {
   if (exercise.status !== 'active') return 'archived'
   const equipment = exercise.equipment
+  const inventory = inventoryAt(input.settings)
   if (equipment && equipment.length > 0) {
-    if (!input.settings.inventory.enabled) return 'inventory'
-    if (!equipment.every((item) => input.settings.inventory.items.includes(item))) {
+    if (!inventory.enabled) return 'inventory'
+    if (!equipment.every((item) => inventory.items.includes(item))) {
       return 'inventory'
     }
   }
@@ -295,6 +299,13 @@ function hardFilter(
   const avoid = exercise.avoidIf ?? []
   const limitations = input.limitations ?? input.settings.limitations ?? []
   if (avoid.some((tag) => limitations.includes(tag))) return 'avoidIf'
+  if (input.settings.location?.active === 'office') {
+    const office = input.settings.location.office
+    if (office.quiet && !exercise.context.quiet) return 'context'
+    if (office.noSweat && !exercise.context.noSweat) return 'context'
+    if (office.noFloor && exercise.context.posture === 'floor') return 'context'
+    if ((office.quiet || office.noSweat || office.noFloor) && exercise.contextInferred) return 'context'
+  }
   if (input.contextPrefs) {
     if (input.contextPrefs.quiet === true && !exercise.context.quiet) return 'context'
     if (input.contextPrefs.noSweat === true && !exercise.context.noSweat) return 'context'
@@ -373,17 +384,19 @@ function weighOne(
   focus: FocusV2,
   mode: ExercisePickerMode,
   rotationZone: Zone | null,
-  pushZone: Zone
+  pushZone: Zone,
+  previousOffer: Session | undefined
 ): { weight: number; factors: PickFactor[] } {
   const factors: PickFactor[] = []
   let weight = 1
 
+  const repeat = previousOffer?.exerciseId === exercise.id ? 0.45 : 1
   const prev =
     scene.lastDone != null
       ? 1 - OVERLAP_PREV_WEIGHT * overlap(zoneVector(exercise), zoneVector(scene.lastDone))
       : 1
-  factors.push({ key: 'prev', mult: prev, note: 'overlap with last done' })
-  weight *= prev
+  factors.push({ key: 'prev', mult: prev * repeat, note: repeat < 1 ? 'recently offered' : 'overlap with last done' })
+  weight *= prev * repeat
 
   const today = 1 - OVERLAP_TODAY_WEIGHT * overlap(zoneVector(exercise), scene.loadToday)
   factors.push({ key: 'today', mult: today, note: 'overlap with today load' })
@@ -429,12 +442,22 @@ function weighOne(
   factors.push({ key: 'mode', mult: modeMult, note: modeNote })
   weight *= modeMult
 
+  const primary = exerciseSet(input.settings.exerciseBuild?.primary)
+  const accent = exerciseSet(input.settings.exerciseBuild?.accent)
+  if (primary && matchesExerciseSet(primary, exercise)) {
+    factors.push({ key: 'set', mult: 2, note: primary.title })
+    weight *= 2
+  } else if (primary && accent && matchesExerciseSet(accent, exercise)) {
+    factors.push({ key: 'set', mult: 1.4, note: accent.title })
+    weight *= 1.4
+  }
+
   return { weight, factors }
 }
 
 function explainFromSeed(input: PickInput, seed: number): PickExplanation {
   const now = (input.now ?? nowDate()).getTime()
-  const catalogById = new Map(input.catalog.map((exercise) => [exercise.id, exercise]))
+  const catalogById = new Map((input.historyCatalog ?? input.catalog).map((exercise) => [exercise.id, exercise]))
   const scene = buildScene(catalogById, input.recentSessions, now)
   const focus = effectiveFocus(input.focus ?? emptyFocusV2(), input.settings.profileShifts ?? [])
   const random = mulberry32(seed)
@@ -443,7 +466,7 @@ function explainFromSeed(input: PickInput, seed: number): PickExplanation {
   const eligible: ExerciseV2Resolved[] = []
 
   for (const exercise of input.catalog) {
-    const filteredBy = hardFilter(exercise, input)
+    const filteredBy = exerciseFilterReason(exercise, input)
     if (filteredBy) {
       candidates.push({
         id: exercise.id,
@@ -468,6 +491,8 @@ function explainFromSeed(input: PickInput, seed: number): PickExplanation {
     if (narrowed.length > 0) pool = narrowed
   }
 
+  const previousOffer = input.recentSessions.reduce<Session | undefined>((latest, session) =>
+    !latest || session.triggeredAt >= latest.triggeredAt ? session : latest, undefined)
   const scored: { exercise: ExerciseV2Resolved; weight: number; factors: PickFactor[] }[] = []
   for (const exercise of pool) {
     const { weight, factors } = weighOne(
@@ -477,13 +502,14 @@ function explainFromSeed(input: PickInput, seed: number): PickExplanation {
       focus,
       mode,
       rotationZone,
-      pushZone
+      pushZone,
+      previousOffer
     )
     scored.push({ exercise, weight, factors })
   }
 
   const total = scored.reduce((sum, item) => sum + Math.max(0, item.weight), 0)
-  let chosenId = scored[0]?.exercise.id ?? input.catalog[0]?.id ?? ''
+  let chosenId = scored[0]?.exercise.id ?? ''
   if (total > 0 && scored.length > 0) {
     let roll = random() * total
     for (const item of scored) {
@@ -535,7 +561,7 @@ export function pickExercise(input: PickInput, seed: number): ExerciseV2Resolved
     const found = input.catalog.find((exercise) => exercise.id === explanation.chosenId)
     if (found) return found
   }
-  const fallback = input.catalog.find((exercise) => hardFilter(exercise, input) === null)
+  const fallback = input.catalog.find((exercise) => exerciseFilterReason(exercise, input) === null)
   if (fallback) return fallback
   // Caller (adapter) maps empty eligibility to FALLBACK_EXERCISE.
   return input.catalog[0]!

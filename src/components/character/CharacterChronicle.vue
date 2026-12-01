@@ -10,7 +10,7 @@ import { EXERCISE_CATALOG } from '@shared/constants/exercises'
 import { CHARACTER_BRANCH_LABELS, CHARACTER_STAGE_LABELS } from '@shared/constants/character'
 import { mergeCatalogs } from '@shared/domain/ai-proposal'
 import { characterConditionLabel } from '@shared/domain/character-condition'
-import type { CharacterContext } from '@shared/domain/character-context'
+import type { CharacterContext, ManualCharacterState } from '@shared/domain/character-context'
 import { characterReaction } from '@shared/domain/character-reaction'
 import { localDateKey } from '@shared/domain/stats'
 import {
@@ -23,8 +23,13 @@ import {
 import type { ChroniclePlaybackState } from '@shared/domain/chronicle-playback'
 import { ARCADE_SCENE_MS } from '@shared/domain/laboratory-playback'
 
-const props = defineProps<{ now: Date; context: CharacterContext }>()
-const emit = defineEmits<{ start: [] }>()
+const props = defineProps<{
+  now: Date
+  context: CharacterContext
+  embedded?: boolean
+  sample?: boolean
+}>()
+const emit = defineEmits<{ start: []; scene: [ManualCharacterState] }>()
 
 const customExercises = useCustomExercisesStore()
 const catalog = computed(() => mergeCatalogs(EXERCISE_CATALOG, customExercises.entries))
@@ -82,7 +87,11 @@ const events = computed(() => {
   return entries.value.slice(start, start + 10).map((entry, offset) => ({ ...entry, index: start + offset }))
 })
 
-const hasEngine = computed(() => typeof window.api?.chronicleCommand === 'function')
+const hasEngine = computed(() => !props.sample && typeof window.api?.chronicleCommand === 'function')
+let playbackTimer: ReturnType<typeof setTimeout> | undefined
+watch([sceneStage, sceneBranch, sceneBuild, sceneCondition, sceneEmotion], ([stage, branch, build, condition, emotion]) => {
+  if (props.embedded) emit('scene', { stage, branch, build, condition, emotion })
+}, { immediate: true })
 
 function applyEngineState(state: ChroniclePlaybackState): void {
   cursor.value = Math.min(Math.max(0, state.cursor), Math.max(0, entries.value.length - 1))
@@ -95,12 +104,19 @@ async function runCommand(
 ): Promise<void> {
   if (!hasEngine.value) {
     // Test / degraded renderer: keep local scrubbing without native popups.
-    if (command.action === 'seek') cursor.value = command.cursor
-    if (command.action === 'pause') playing.value = false
+    if (command.action === 'seek') {
+      playing.value = false
+      clearTimeout(playbackTimer)
+      cursor.value = command.cursor
+    }
+    if (command.action === 'pause') {
+      playing.value = false
+      clearTimeout(playbackTimer)
+    }
     if (command.action === 'play') {
       if (cursor.value >= entries.value.length - 1) cursor.value = 0
       playing.value = true
-      // Local visual autoplay fallback for unit tests without main IPC.
+      // Inline example playback only moves the preview cursor.
       const tick = (): void => {
         if (!playing.value) return
         if (cursor.value >= entries.value.length - 1) {
@@ -112,7 +128,7 @@ async function runCommand(
           playing.value = false
           return
         }
-        window.setTimeout(tick, ARCADE_SCENE_MS)
+        playbackTimer = setTimeout(tick, props.sample ? 320 : ARCADE_SCENE_MS)
       }
       window.setTimeout(tick, ARCADE_SCENE_MS)
     }
@@ -186,7 +202,7 @@ function pauseWhenHidden(): void {
 let initialized = false
 watch(() => entries.value.length, (next, previous) => {
   if (next === 0) { cursor.value = 0; initialized = false; playing.value = false; return }
-  if (!initialized) { cursor.value = next - 1; initialized = true; return }
+  if (!initialized) { cursor.value = props.sample ? 0 : next - 1; initialized = true; return }
   const wasAtEnd = previous !== undefined && cursor.value >= previous - 1
   if (wasAtEnd) cursor.value = next - 1
   else if (cursor.value >= next) cursor.value = next - 1
@@ -194,10 +210,11 @@ watch(() => entries.value.length, (next, previous) => {
 
 onMounted(() => {
   document.addEventListener('visibilitychange', pauseWhenHidden)
-  unsubscribeChronicle = window.api?.onChronicleChanged?.((state) => applyEngineState(state))
+  if (hasEngine.value) unsubscribeChronicle = window.api?.onChronicleChanged?.((state) => applyEngineState(state))
 })
 onBeforeUnmount(() => {
   if (playing.value) void runCommand({ action: 'pause' })
+  clearTimeout(playbackTimer)
   document.removeEventListener('visibilitychange', pauseWhenHidden)
   unsubscribeChronicle?.()
 })
@@ -212,8 +229,8 @@ onBeforeUnmount(() => {
     <p v-else class="text-xs text-slate-500">Выберите другой контекст или сценарий для просмотра.</p>
   </section>
 
-  <div v-else class="chronicle lab-workspace" data-testid="chronicle">
-    <aside class="space-y-4">
+  <div v-else class="chronicle" :class="{ 'lab-workspace': !embedded }" data-testid="chronicle">
+    <aside v-if="!embedded" class="space-y-4">
       <section class="settings-card lab-live" data-testid="chronicle-scene">
         <div class="flex flex-col items-center justify-center gap-3">
           <span v-if="context.manual" class="character-badge" data-testid="chronicle-manual-badge">РУЧНОЙ ВРЕМЕННЫЙ ВИД</span>
@@ -245,7 +262,7 @@ onBeforeUnmount(() => {
       <section class="settings-card space-y-3" data-testid="chronicle-transport" aria-label="Прокрутка истории">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="brand-label text-amber-300">ПРОСМОТР ИСТОРИИ</p>
+            <p class="brand-label text-amber-300">{{ sample ? `Пример · ${context.title}` : 'Личная история' }}</p>
             <h2 class="mt-1 font-semibold text-white">{{ dateLabel }}</h2>
           </div>
           <span class="text-xs text-slate-400">{{ cursor + 1 }} / {{ entries.length }}</span>
@@ -264,6 +281,7 @@ onBeforeUnmount(() => {
         </div>
         <p class="text-sm text-amber-200" aria-live="polite" data-testid="chronicle-position">{{ current?.label }}</p>
         <p class="text-xs leading-relaxed text-slate-400">{{ explanation }}</p>
+        <p v-if="embedded && engineMessage" role="status" class="text-xs text-slate-400">{{ engineMessage }}</p>
         <details v-if="milestones.length > 1">
           <summary class="cursor-pointer text-xs text-slate-400">Контрольные точки · {{ milestones.length }}</summary>
           <div class="mt-3 flex flex-wrap gap-2">
@@ -272,10 +290,10 @@ onBeforeUnmount(() => {
         </details>
       </section>
 
-      <section class="settings-card space-y-3" data-testid="chronicle-calendar">
-        <h2 class="text-sm font-semibold text-white">Календарь до выбранного момента</h2>
+      <details class="settings-card space-y-3" data-testid="chronicle-calendar" :open="!embedded">
+        <summary class="cursor-pointer text-sm font-semibold text-white">Календарь до выбранного момента</summary>
         <CalendarHeatmap :key="`${cursor}-${positionDate}`" :sessions="prefix" :now="cursorDate" :catalog="catalog" />
-      </section>
+      </details>
 
       <details class="settings-card">
         <summary class="cursor-pointer text-sm font-semibold text-white">Статистика и события</summary>

@@ -37,6 +37,7 @@ function timer(defaultSec: number, method: Method, perSide = false): ExerciseTim
 const seatedQuiet: ExerciseContext = { posture: 'seated', quiet: true, noSweat: true }
 const standingQuiet: ExerciseContext = { posture: 'standing', quiet: true, noSweat: true }
 const floorQuiet: ExerciseContext = { posture: 'floor', quiet: true, noSweat: true }
+const standingLoad: ExerciseContext = { posture: 'standing', quiet: true, noSweat: false }
 const standingCardio: ExerciseContext = { posture: 'standing', quiet: false, noSweat: false }
 
 export const SHIPPED_V2_TAGS: Record<string, ShippedV2Tag> = {
@@ -279,7 +280,7 @@ export const SHIPPED_V2_TAGS: Record<string, ShippedV2Tag> = {
     zones: { upper: 1 },
     intensity: 2,
     timer: timer(45, 'strength'),
-    context: standingQuiet,
+    context: standingLoad,
     avoidIf: ['shoulder', 'neck']
   },
   'bag-carry': {
@@ -287,7 +288,7 @@ export const SHIPPED_V2_TAGS: Record<string, ShippedV2Tag> = {
     zones: { full: 0.5, core: 0.3, lower: 0.2 },
     intensity: 2,
     timer: timer(60, 'strength'),
-    context: standingQuiet,
+    context: standingLoad,
     avoidIf: ['lower_back', 'shoulder']
   },
   'punch-combo': {

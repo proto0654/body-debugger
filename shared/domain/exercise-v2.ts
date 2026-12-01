@@ -140,6 +140,7 @@ export function upgradeExercise(v1: Exercise): ExerciseV2 {
     },
     ...(v1.equipment ? { equipment: [...v1.equipment] } : {}),
     context: v1.context ?? { posture: 'standing', quiet: true, noSweat: true },
+    contextInferred: !v1.context,
     ...(v1.avoidIf && v1.avoidIf.length > 0 ? { avoidIf: [...v1.avoidIf] } : {}),
     ...(v1.modificationOf ? { modificationOf: v1.modificationOf } : {}),
     emojiFallback: v1.emojiFallback,
@@ -292,6 +293,7 @@ export function isValidExerciseV2(value: unknown): value is ExerciseV2 {
 
   if (e.modificationOf !== undefined && typeof e.modificationOf !== 'string') return false
   if (!isNonEmptyString(e.emojiFallback)) return false
+  if (e.contextInferred !== undefined && typeof e.contextInferred !== 'boolean') return false
   if (e.imageKey !== undefined && typeof e.imageKey !== 'string') return false
 
   return true
@@ -332,7 +334,7 @@ export function toExerciseV1(
     zones: { ...exercise.zones },
     intensity: exercise.intensity,
     timer: { ...exercise.timer },
-    context: { ...exercise.context },
+    ...(!exercise.contextInferred ? { context: { ...exercise.context } } : {}),
     ...(exercise.avoidIf ? { avoidIf: [...exercise.avoidIf] } : {}),
     ...(exercise.timer.perSide ? { perSide: true } : {})
   }

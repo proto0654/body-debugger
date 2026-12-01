@@ -118,12 +118,12 @@ zones     ← from group: upper→{upper:1}, lower→{lower:1}, full→{full:1},
 method    ← from category (lookup table, unknown → 'mobility')
 timer     ← { minSec: round5(0.7·d), defaultSec: d, maxSec: round5(1.5·d) }  (d = durationSec)
 intensity ← difficulty
-context   ← { posture: 'standing', quiet: true, noSweat: true }  (reviewed by hand for the 34 shipped)
+context   ← { posture: 'standing', quiet: true, noSweat: true }  (shipped movements provide explicit context)
 status    ← 'active'
 source    ← { kind: 'shipped' }
 ```
 
-The 34 shipped exercises are hand-retagged in `shared/constants/exercise-v2-tags.ts` and merged into `EXERCISE_CATALOG`; `upgradeExercise` prefers those explicit fields over §2.1 defaults.
+The original 34 exercises are tagged in `shared/constants/exercise-v2-tags.ts`. The expanded catalog defines 22 more movements with explicit V2 fields in `shared/constants/additional-exercises.ts`. `upgradeExercise` prefers the explicit fields and marks context inferred from legacy records.
 
 ## 3. Catalog layers and persistence
 
@@ -175,8 +175,9 @@ File: `shared/domain/picker.ts` (replaces `exercise-picker.ts`; keep the old exp
 
 ### 4.1 Hard filters (weight = 0)
 
-- equipment missing (`inventory.enabled` and owned ids, as today)
-- `context` does not match the user's context settings (quiet / noSweat)
+- equipment missing from the active location inventory
+- `context` cannot satisfy an enabled Office condition (quiet, low sweat, or seated/standing only)
+- exercise excluded for the current day when selecting or starting a real break
 - `avoidIf ∩ settings.limitations ≠ ∅`
 - `intensity > intensityCap(intervalMinutes)` (see §5)
 - `status !== 'active'` or batch disabled
@@ -184,20 +185,21 @@ File: `shared/domain/picker.ts` (replaces `exercise-picker.ts`; keep the old exp
 ### 4.2 Multipliers
 
 ```
-w = prevSession · doneToday · methodRepeat · neglect · profile · mode
+w = prevSession · doneToday · methodRepeat · neglect · profile · mode · set
 ```
 
 | Factor | Definition |
 |---|---|
 | `overlap(a, b)` | `Σ_z min(a_z, b_z)` over zone vectors, in [0, 1] |
-| `prevSession` | `1 − 0.8·overlap(zones, zonesOfLastDone)` (full overlap = the old ×0.2) |
+| `prevSession` | `1 − 0.8·overlap(zones, zonesOfLastDone)` (full overlap = ×0.2), with another ×0.45 for the exercise most recently offered |
 | `doneToday` | `1 − 0.55·overlap(zones, loadToday)`, where `loadToday` is the clipped sum of zone vectors of today's done sessions (full overlap = the old ×0.45) |
 | `methodRepeat` | ×0.75 if the method equals the last done method |
 | `neglect` | `Σ_z zones_z · neglectZone[z]`, `neglectZone ∈ [1, 1.8]` by days since the zone was last done (caps at 7 days, as today) |
 | `profile` | `1 + λ·(boost − 1)` with λ = `profileStrength` (default 0.7); `focus` mode uses λ×1.5, effective λ is clamped to ≤ 1.5 |
 | `mode` | `balance`: none. `rotation`: zone cycle, see §4.5. `focus`: λ×1.5. `push`: ×3 for the most neglected zone |
+| `set` | ×2 for a primary theme match, ×1.4 for a secondary accent match, ×1 otherwise. A match for both uses the primary factor. |
 
-Skipped / snoozed / missed sessions never count as training (unchanged).
+Skipped, snoozed and missed sessions only influence the latest offer penalty. They do not count as training.
 
 ### 4.3 Profile boost
 
@@ -222,7 +224,7 @@ interface PickExplanation {
   candidates: {
     id: string; weight: number; probability: number
     filteredBy?: 'inventory' | 'intensityCap' | 'avoidIf' | 'context' | 'archived'
-    factors: { key: 'prev'|'today'|'method'|'neglect'|'profile'|'mode'; mult: number; note: string }[]
+    factors: { key: 'prev'|'today'|'method'|'neglect'|'profile'|'mode'|'set'; mult: number; note: string }[]
   }[]
 }
 export function pickExercise(input: PickInput, seed: number): ExerciseV2
@@ -469,7 +471,7 @@ Changesets remain main-owned and arrive through `llm:changed`; Pinia retains req
 
 ## 11. Tests (Vitest, pure functions first)
 
-- `upgradeExercise` over all 34 shipped exercises (valid result, derived fields)
+- `upgradeExercise` over all shipped exercises (valid result, derived fields)
 - `overlap`, `prevSession`, `doneToday`: full overlap gives ×0.2 / ×0.45 equivalents, zero overlap gives ×1
 - `dose`: boundaries at 15 / 45 / 90 min, clamp by min and max, round to 5 s
 - `intensityCap` thresholds

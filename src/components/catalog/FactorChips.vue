@@ -8,6 +8,7 @@ const LABELS: Record<PickFactor['key'], string> = {
   today: 'сегодня',
   method: 'метод',
   neglect: 'neglect',
+  set: 'Сет',
   profile: 'профиль',
   mode: 'режим'
 }

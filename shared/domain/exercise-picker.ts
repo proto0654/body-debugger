@@ -4,9 +4,9 @@ import type { Session } from '../types/session'
 import type { AppSettings } from '../types/settings'
 import { resolveCatalog } from './catalog'
 import { upgradeExercise, toExerciseV1 } from './exercise-v2'
-import { compactPickTrace, explainPick, pickExercise, type PickTrace } from './picker'
+import { compactPickTrace, explainPick, type PickInput, type PickTrace } from './picker'
 import { nowDate } from './clock'
-import { emptyFocusV2, migrateFocusV1 } from './focus-v2'
+import { migrateFocusV1 } from './focus-v2'
 import { applyQueue, emptyQueue, type BreakQueue, type QueueSkipNote } from './queue'
 
 /**
@@ -43,76 +43,46 @@ function hasAnyFocus(focus: { zones: Record<string, number>; methods: Record<str
   )
 }
 
-export function pickNextExerciseDetailed(context: PickerContext): PickedExercise {
-  const settings = context.settings
-  const now = context.now ?? nowDate()
-  const random = context.random ?? Math.random
-  const seed = seedFromRandom(random)
-
-  const v1Catalog = context.catalog ?? EXERCISE_CATALOG
-  const legacyById = new Map(v1Catalog.map((exercise) => [exercise.id, exercise.category]))
-
-  // Caller-supplied catalogs (tests, getAvailableCatalog) are already merged; upgrade in place.
-  const upgraded = v1Catalog.map((exercise) => upgradeExercise(exercise))
-  const resolved = resolveCatalog(upgraded, [], settings.overrides ?? {})
-
-  if (resolved.length === 0) {
-    return { exercise: FALLBACK_EXERCISE, pickTrace: { seed, factors: [] } }
-  }
-
-  const focus =
-    settings.focusV2 && hasAnyFocus(settings.focusV2)
-      ? settings.focusV2
-      : migrateFocusV1(settings.focus)
-
-  const baseInput = {
-    catalog: resolved,
-    recentSessions: context.recentSessions,
+export function cyclePickInput(
+  catalog: PickInput['catalog'],
+  settings: AppSettings,
+  recentSessions: readonly Session[],
+  now = nowDate()
+): PickInput {
+  return {
+    catalog,
+    recentSessions,
     settings,
-    focus: focus ?? emptyFocusV2(),
-    profileStrength: settings.profileStrength ?? 0.7,
+    focus: settings.focusV2 && hasAnyFocus(settings.focusV2)
+      ? settings.focusV2
+      : migrateFocusV1(settings.focus),
+    profileStrength: settings.profileStrength,
     overrides: settings.overrides,
-    limitations: settings.limitations,
-    useShareProfile: true as const,
+    useShareProfile: true,
     now
   }
+}
 
+export function pickNextExerciseDetailed(context: PickerContext): PickedExercise | null {
+  const { settings } = context
+  const seed = seedFromRandom(context.random ?? Math.random)
+  const catalog = context.catalog ?? EXERCISE_CATALOG
+  const resolved = resolveCatalog(catalog.map(upgradeExercise), [], settings.overrides)
+  const baseInput = cyclePickInput(resolved, settings, context.recentSessions, context.now)
   const queued = applyQueue(baseInput, context.queue ?? emptyQueue())
-  const input = queued.input
-
-  const explanation = explainPick(input, seed)
-  const hasEligible = explanation.candidates.some((candidate) => !candidate.filteredBy)
-  if (!hasEligible) {
-    return {
-      exercise: FALLBACK_EXERCISE,
-      pickTrace: compactPickTrace(explanation),
-      queueNotes: queued.notes,
-      consumeQueueSlot: queued.consumeSlot
-    }
-  }
-
-  const picked = queued.forcedId
-    ? (input.catalog.find((exercise) => exercise.id === queued.forcedId) ?? pickExercise(input, seed))
-    : pickExercise(input, seed)
-  // pickExercise may still return a filtered row when all weights are 0 — guard again.
-  const chosen = explanation.candidates.find((candidate) => candidate.id === picked.id)
-  if (chosen?.filteredBy) {
-    return {
-      exercise: FALLBACK_EXERCISE,
-      pickTrace: compactPickTrace(explanation),
-      queueNotes: queued.notes,
-      consumeQueueSlot: queued.consumeSlot
-    }
-  }
+  const explanation = explainPick(queued.input, seed)
+  const picked = queued.input.catalog.find(exercise => exercise.id === explanation.chosenId)
+  if (!picked) return null
 
   return {
-    exercise: toExerciseV1(picked, legacyById.get(picked.id)),
+    exercise: toExerciseV1(picked, catalog.find(exercise => exercise.id === picked.id)?.category),
     pickTrace: compactPickTrace(explanation),
     queueNotes: queued.notes,
     consumeQueueSlot: queued.consumeSlot
   }
 }
 
+/** Synthetic and legacy renderer flows require a fixture even when their pool is empty. */
 export function pickNextExercise(context: PickerContext): Exercise {
-  return pickNextExerciseDetailed(context).exercise
+  return pickNextExerciseDetailed(context)?.exercise ?? FALLBACK_EXERCISE
 }

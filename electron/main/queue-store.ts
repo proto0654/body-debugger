@@ -1,7 +1,9 @@
 import { readJsonEnvelope, writeJsonEnvelope } from './persistence/json-file'
+import { nowDate } from '../../shared/domain/clock'
 import { getQueuePath } from './persistence/paths'
 import {
   emptyQueue,
+  localDayIso,
   normalizeQueue,
   shiftQueue,
   type BreakQueue,
@@ -11,16 +13,8 @@ import {
 let queue: BreakQueue = emptyQueue()
 let lastNotes: QueueSkipNote[] = []
 
-function todayIso(): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
 export function loadQueueStore(): void {
-  queue = normalizeQueue(readJsonEnvelope<unknown>(getQueuePath()), todayIso())
+  queue = normalizeQueue(readJsonEnvelope<unknown>(getQueuePath()), localDayIso(nowDate()))
 }
 
 export function getBreakQueue(): BreakQueue {
@@ -32,7 +26,7 @@ export function getBreakQueue(): BreakQueue {
 }
 
 export function saveBreakQueue(next: BreakQueue): BreakQueue {
-  const normalized = normalizeQueue(next, todayIso())
+  const normalized = normalizeQueue(next, localDayIso(nowDate()))
   writeJsonEnvelope(getQueuePath(), normalized)
   queue = normalized
   return getBreakQueue()

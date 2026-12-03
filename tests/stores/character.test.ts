@@ -26,6 +26,28 @@ function hydrateProgress(overrides: Partial<UserProgress> = {}): void {
 }
 
 describe('character store', () => {
+  it('keeps the main character bound to its own profile while the laboratory is active', () => {
+    const main = createPinia()
+    setActivePinia(main)
+    const progress = useProgressStore(main)
+    const sessions = useSessionsStore(main)
+    progress.characterStage = 2
+    const character = useCharacterStore(main)
+    expect(character.state.stage).toBe(2)
+    expect(character.condition.level).toBe(0)
+
+    const laboratory = createPinia()
+    setActivePinia(laboratory)
+    useProgressStore(laboratory).characterStage = 5
+    useSessionsStore(laboratory).hydrate(Array.from({ length: 10 }, () => makeSession({ exerciseId: 'neck-tilts', status: 'missed' })))
+    progress.characterStage = 3
+    sessions.hydrate([makeSession({ exerciseId: 'neck-tilts', status: 'missed' })])
+    expect(character.state.stage).toBe(3)
+    expect(character.condition.points).toBe(1)
+    setActivePinia(main)
+    progress.characterStage = 4
+    expect(character.state.stage).toBe(4)
+  })
   it('rebuilds condition from history while retaining the earned stage, branch and chosen build', () => {
     hydrateProgress({ characterStage: 5, characterBranch: 'power', characterBuild: 'stocky' })
     const sessions = useSessionsStore()

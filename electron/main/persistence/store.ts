@@ -124,6 +124,14 @@ export function updateSettings(next: AppSettings): DataSnapshot {
 
 export function updateProgress(next: UserProgress): DataSnapshot {
   const progress = cloneProgress(normalizeProgress(next))
+  const character = computeCharacterProgress(state.sessions)
+  const streak = computeStreak(state.sessions)
+  progress.characterStage = character.stage
+  progress.characterBranch = character.branch
+  progress.streak = {
+    current: streak.current,
+    max: Math.max(state.progress.streak.max, progress.streak.max, streak.max)
+  }
   writeJsonEnvelope(getProgressPath(), progress)
   state.progress = progress
   return getSnapshot()

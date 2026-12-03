@@ -55,6 +55,8 @@ Main computes proposal titles, actions and field comparisons from the actual app
 
 Appearance drafts live in Pinia and do not write until Apply. Pack and build use the existing independent persistence operations; partial failure retains the remaining draft and shows saved values. Cancel restores the saved appearance. Earned form/branch and temporary condition are distinct from cosmetic choices. Voice preview lives with the character; global audio remains in settings. The scene shows the selected appearance during fitting. Real history and the six named sample stories render in the same scene. Real history can use native preview playback. Sample playback moves only the local timeline cursor, independently of personal progress. Manual state controls live in the laboratory.
 
+Character state stays bound to its own Pinia instance while the laboratory profile is active. Saving appearance recomputes earned stage and branch from the main process's current session history, so an older renderer snapshot cannot overwrite completed progress. The journey shows the cumulative completed count and the next stage threshold alongside progress within the current stage.
+
 Progress keeps the calendar/statistics and enabled diaries. Disabled weight/photo diaries have compact opt-in actions. The contextual AI entry opens the same assistant with the tune task.
 
 ### Exercise build and location

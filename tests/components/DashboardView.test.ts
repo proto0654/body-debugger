@@ -208,6 +208,19 @@ describe('DashboardView — optional layers', () => {
     expect(wrapper.text()).not.toContain('JSON')
   })
 
+  it('shows the cumulative number of completed exercises across character stage changes', async () => {
+    const sessions = Array.from({ length: 7 }, () => makeSession({ exerciseId: 'neck-tilts' }))
+    wrapper = mountDashboard(sessions)
+    useDashboardNavigation().navigate('character', 'development')
+    await nextTick()
+    expect(wrapper.get('[data-testid="character-journey"]').text()).toContain('Выполнено всего: 7')
+    expect(wrapper.get('[data-testid="character-journey"]').text()).toContain('следующая форма на 8')
+    useSessionsStore().hydrate([...sessions, makeSession({ exerciseId: 'neck-tilts' })])
+    await nextTick()
+    expect(wrapper.get('[data-testid="character-journey"]').text()).toContain('Выполнено всего: 8')
+    expect(wrapper.get('[data-testid="character-journey"]').text()).toContain('следующая форма на 20')
+  })
+
   it('refreshes day counts and streak after midnight without a new session', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 9, 30, 23, 59, 50))

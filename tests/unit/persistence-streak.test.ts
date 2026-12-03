@@ -45,6 +45,25 @@ afterEach(() => {
 })
 
 describe('store — streak', () => {
+  it('keeps the earned character stage when a stale appearance change arrives after a completed session', async () => {
+    const store = await loadStore()
+    store.appendSession(done(0, 'a'))
+    store.appendSession(done(0, 'b'))
+    store.applyDoneSession()
+    const stale = store.getSnapshot().progress
+
+    store.appendSession(done(0, 'c'))
+    store.applyDoneSession()
+    expect(store.getSnapshot().progress.characterStage).toBe(1)
+
+    const updated = store.updateProgress({ ...stale, characterBuild: 'lean' })
+    expect(updated.progress.characterBuild).toBe('lean')
+    expect(updated.progress.characterStage).toBe(1)
+    expect(updated.progress.characterBranch).toBe('posture')
+    expect(store.loadPersistence().progress).toMatchObject({
+      characterBuild: 'lean', characterStage: 1, characterBranch: 'posture'
+    })
+  })
   it('expires the current streak when history is read after a gap', async () => {
     const store = await loadStore()
     store.appendSession(done(0, 'today'))

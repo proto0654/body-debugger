@@ -14,7 +14,10 @@ import { useSettingsStore } from './settings'
 import { useSessionsStore } from './sessions'
 
 export const useCharacterStore = defineStore('character', () => {
-  const condition = computed(() => computeCharacterCondition(useSessionsStore().history))
+  const progress = useProgressStore()
+  const settings = useSettingsStore()
+  const sessions = useSessionsStore()
+  const condition = computed(() => computeCharacterCondition(sessions.history))
   const conditionLabel = computed(() => characterConditionLabel(condition.value.level, state.value.build))
   const reaction = ref(characterReaction('welcome'))
   const emotion = computed(() => reaction.value.emotion)
@@ -29,8 +32,6 @@ export const useCharacterStore = defineStore('character', () => {
   }
 
   const state = computed<CharacterState>(() => {
-    const progress = useProgressStore()
-    const settings = useSettingsStore()
     return {
       stage: progress.characterStage,
       branch: progress.characterBranch,

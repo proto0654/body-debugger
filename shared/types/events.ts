@@ -43,6 +43,7 @@ export const IpcChannels = {
   WindowResizePopup: 'window:resize-popup',
   DataGetSnapshot: 'data:get-snapshot',
   DataSaveSettings: 'data:save-settings',
+  DataApplySelection: 'data:apply-selection',
   DataSaveProgress: 'data:save-progress',
   DataAddWeight: 'data:add-weight',
   DataRemoveWeight: 'data:remove-weight',
@@ -149,6 +150,7 @@ export interface SessionLoopStatePayload {
   countdownAnchorAt: string | null
   /** Frozen ring fill, 0..1, while reminders are paused. */
   heldProgress: number | null
+  holdReason?: 'away' | 'popup'
   intervalMinutes: number
 }
 

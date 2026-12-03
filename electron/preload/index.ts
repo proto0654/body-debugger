@@ -7,6 +7,7 @@ import type { TrayPinState } from '../../shared/domain/tray-pin'
 import type { ChronicleCommand, ChroniclePlaybackState } from '../../shared/domain/chronicle-playback'
 import type { PlaybackCoordinatorState, PlaybackOwner } from '../../shared/domain/playback-coordinator'
 import type { LabBridgeMethod } from '../../shared/types/lab-bridge'
+import type { SelectionProfileChange } from '../../shared/domain/selection-profile'
 import {
   IpcChannels,
   type AppInfoPayload,
@@ -132,6 +133,8 @@ const api = {
     ipcRenderer.invoke(IpcChannels.DataGetSnapshot),
   saveSettings: (payload: DataSaveSettingsPayload): Promise<DataSnapshotPayload> =>
     ipcRenderer.invoke(IpcChannels.DataSaveSettings, payload),
+  applySelectionProfile: (payload: SelectionProfileChange): Promise<DataSnapshotPayload | null> =>
+    ipcRenderer.invoke(IpcChannels.DataApplySelection, payload),
   saveProgress: (payload: DataSaveProgressPayload): Promise<DataSnapshotPayload> =>
     ipcRenderer.invoke(IpcChannels.DataSaveProgress, payload),
   addWeight: (payload: DataAddWeightPayload): Promise<DataSnapshotPayload> =>
@@ -199,8 +202,8 @@ const api = {
   ): Promise<{ ok: boolean; changeset: Changeset } & CatalogListPayload> =>
     ipcRenderer.invoke(IpcChannels.CatalogManualEdit, payload),
   getBreakQueue: (): Promise<BreakQueuePayload> => ipcRenderer.invoke(IpcChannels.QueueGet),
-  saveBreakQueue: (payload: BreakQueuePayload): Promise<BreakQueuePayload> =>
-    ipcRenderer.invoke(IpcChannels.QueueSave, payload),
+  saveBreakQueue: (payload: BreakQueuePayload, expected?: BreakQueuePayload): Promise<BreakQueuePayload | null> =>
+    ipcRenderer.invoke(IpcChannels.QueueSave, payload, expected),
   onLlmChanged: (handler: (payload: LlmChangedPayload) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: LlmChangedPayload): void =>
       handler(payload)

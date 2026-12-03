@@ -21,6 +21,8 @@ import {
 } from '../catalog-store'
 import { applyManualEdit } from '../llm/orchestrator'
 import { getBreakQueue, loadQueueStore, saveBreakQueue } from '../queue-store'
+import { localDayIso, normalizeQueue } from '../../../shared/domain/queue'
+import { nowDate } from '../../../shared/domain/clock'
 
 export function catalogListPayload(): CatalogListPayload {
   return {
@@ -71,7 +73,9 @@ export function registerCatalogIpc(): void {
 
   ipcMain.handle(IpcChannels.QueueGet, () => getBreakQueue())
 
-  ipcMain.handle(IpcChannels.QueueSave, (_event, payload: BreakQueuePayload) => {
+  ipcMain.handle(IpcChannels.QueueSave, (_event, payload: BreakQueuePayload, expected?: BreakQueuePayload) => {
+    const day = localDayIso(nowDate())
+    if (expected && JSON.stringify(normalizeQueue(expected, day)) !== JSON.stringify(normalizeQueue(getBreakQueue(), day))) return null
     return saveBreakQueue(payload)
   })
 }

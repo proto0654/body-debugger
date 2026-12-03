@@ -12,7 +12,7 @@ export interface TrayHandlers {
   onTogglePause: () => void
   onTriggerNow: () => void
   /** Open or focus the dashboard; the laboratory process supplies its own shell. */
-  openDashboard: (tab?: 'settings') => void
+  openDashboard: (tab?: 'today' | 'settings') => void
   /** Version of a downloaded update that installs on quit; null when there is none. */
   getUpdateReadyVersion: () => string | null
   onInstallUpdate: () => void
@@ -34,9 +34,9 @@ function buildContextMenu(): Menu {
   const readyVersion = handlers?.getUpdateReadyVersion() ?? null
   const template: Electron.MenuItemConstructorOptions[] = [
     {
-      label: 'Дашборд',
+      label: 'Открыть «Сегодня»',
       click: () => {
-        handlers?.openDashboard()
+        handlers?.openDashboard('today')
       }
     },
     {
@@ -111,7 +111,7 @@ export function createAppTray(nextHandlers: TrayHandlers): Tray {
   tray = new Tray(placeholderImage())
   refreshTrayMenu()
   tray.on('double-click', () => {
-    handlers?.openDashboard()
+    handlers?.openDashboard('today')
   })
   updateTooltip()
   return tray

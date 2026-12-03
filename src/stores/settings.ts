@@ -184,8 +184,10 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function togglePause(): Promise<void> {
-    paused.value = !paused.value
-    await persist()
+    const previous = paused.value
+    paused.value = !previous
+    try { await persist() }
+    catch (cause) { paused.value = previous; throw cause }
   }
 
   async function setSeverity(next: SeverityLevel): Promise<void> {

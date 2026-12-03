@@ -14,6 +14,7 @@ import { useCatalogStore } from '@/stores/catalog'
 
 export const useQueueStore = defineStore('breakQueue', () => {
   const queue = ref<BreakQueue>(emptyQueue())
+  let revision = 0
 
   const summary = computed(() => {
     const catalog = useCatalogStore()
@@ -21,30 +22,26 @@ export const useQueueStore = defineStore('breakQueue', () => {
   })
 
   async function refresh(): Promise<void> {
+    const request = ++revision
     try {
       const payload = await window.api?.getBreakQueue?.()
-      if (payload) {
+      if (payload && request === revision) {
         queue.value = normalizeQueue(payload, localDayIso(nowDate()))
-        return
       }
     } catch (cause) {
       console.warn('[queue] getBreakQueue unavailable', cause)
     }
-    queue.value = emptyQueue()
   }
 
   async function persist(next: BreakQueue): Promise<void> {
-    const previous = queue.value
-    queue.value = next
-    try {
-      const saved = await window.api?.saveBreakQueue?.(next)
-      if (!saved) throw new Error('Queue bridge unavailable')
-      queue.value = normalizeQueue(saved, localDayIso(nowDate()))
-    } catch (cause) {
-      queue.value = previous
-      console.warn('[queue] saveBreakQueue failed', cause)
-      throw cause
+    const day = localDayIso(nowDate())
+    const saved = await window.api?.saveBreakQueue?.(normalizeQueue(next, day), normalizeQueue(queue.value, day))
+    if (!saved) {
+      await refresh()
+      throw new Error('Queue changed or bridge unavailable')
     }
+    revision++
+    queue.value = normalizeQueue(saved, day)
   }
 
   async function setSlot(index: number, slot: QueueSlot): Promise<void> {
@@ -56,6 +53,14 @@ export const useQueueStore = defineStore('breakQueue', () => {
 
   async function clearSlot(index: number): Promise<void> {
     await setSlot(index, { kind: 'empty' })
+  }
+
+  async function moveSlot(index: number, target: number): Promise<void> {
+    const slots = [...queue.value.slots]
+    if (!slots[index] || !slots[target]) return
+    const moved = slots.splice(index, 1)[0]!
+    slots.splice(target, 0, moved)
+    await persist({ ...queue.value, slots })
   }
 
   async function pinExercise(exerciseId: string, index = 0): Promise<void> {
@@ -82,6 +87,7 @@ export const useQueueStore = defineStore('breakQueue', () => {
     persist,
     setSlot,
     clearSlot,
+    moveSlot,
     pinExercise,
     excludeToday,
     ensureSlots

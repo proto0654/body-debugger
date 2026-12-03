@@ -11,13 +11,15 @@ import { useCharacterStore } from '@/stores/character'
 import { useProgressStore } from '@/stores/progress'
 import { useSettingsStore } from '@/stores/settings'
 import {
+  DONE_UNLOCK_RATIO,
   HOLD_CONFIRM_MS,
   formatCountdown
 } from '@shared/domain/severity'
 import {
   canFinishExerciseTimer,
   exerciseTimerState,
-  EXERCISE_PREPARATION_MS
+  EXERCISE_PREPARATION_MS,
+  EXERCISE_SIDE_SWITCH_MS
 } from '@shared/domain/exercise-timer'
 import { POPUP_BASE_HEIGHT } from '@shared/constants/popup'
 import { useMotionPreference } from '@/motion'
@@ -84,6 +86,10 @@ const timerState = computed(() => exerciseTimerState(
   sessions.currentExercise?.timer?.perSide ?? sessions.currentExercise?.perSide ?? false,
   elapsedMs.value
 ))
+const preparationProgress = computed(() => Math.min(100, (elapsedMs.value ?? 0) / EXERCISE_PREPARATION_MS * 100))
+const switchProgress = computed(() => Math.min(100, Math.max(0,
+  ((elapsedMs.value ?? 0) - EXERCISE_PREPARATION_MS - timerState.value.workMs) / EXERCISE_SIDE_SWITCH_MS * 100
+)))
 const holdProgress = ref(0)
 const leaving = ref(false)
 const exitKind = ref<'done' | 'quiet' | null>(null)
@@ -502,13 +508,19 @@ function finishFeedback(): void {
         <div class="popup-cast">
           <span v-if="!started" class="popup-hud-note">{{ doseLabel }}</span>
           <div class="popup-cast-progress" aria-hidden="true">
-            <div v-for="(percent, index) in timerState.progress" :key="index" class="popup-cast-track">
-              <div class="popup-cast-fill" :style="{ width: `${percent}%` }"></div>
-            </div>
+            <div class="popup-cast-phase-track" data-phase="preparation"><div class="popup-cast-fill" :style="{ width: `${preparationProgress}%` }"></div></div>
+            <template v-for="(percent, index) in timerState.progress" :key="index">
+              <div v-if="index === 1" class="popup-cast-phase-track" data-phase="switch"><div class="popup-cast-fill" :style="{ width: `${switchProgress}%` }"></div></div>
+              <div class="popup-cast-track">
+                <div class="popup-cast-fill" :style="{ width: `${percent}%` }"></div>
+                <span v-if="severity !== 'soft' && index === timerState.progress.length - 1" class="popup-cast-marker" :style="{ left: `${DONE_UNLOCK_RATIO * 100}%` }"></span>
+              </div>
+            </template>
           </div>
           <span class="popup-cast-time" aria-live="off" :class="isUrgent ? 'timer-urgent is-urgent' : ''">{{ timeLabel }}</span>
           <span class="popup-hud-note popup-timer-phase" role="status" aria-live="polite" aria-atomic="true">{{ phaseLabel }}</span>
           <span v-if="!started" class="popup-hud-note">Всего {{ totalLabel }} с подготовкой</span>
+          <span v-else-if="severity === 'hardcore' && canFinishNow" class="popup-hud-note">Удерживай «Готово»</span>
         </div>
         <div class="popup-actions" :class="arcadeLocked ? 'pointer-events-none is-locked' : ''">
           <button v-if="!sessions.current && !resolved" type="button" class="popup-action" :disabled="arcadeLocked" @click.stop="closeResolved(true)">Закрыть</button>
@@ -519,7 +531,7 @@ function finishFeedback(): void {
             :data-lab-highlight="labHighlight === 'snoozed'"
             @click.stop="userSubmit('snoozed')"
           >
-            Отложить
+            Отложить на 5 мин
           </button>
           <button
             type="button"

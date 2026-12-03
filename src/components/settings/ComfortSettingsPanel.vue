@@ -9,7 +9,7 @@ import { EQUIPMENT_CATALOG } from '@shared/constants/equipment'
 import { SOUND_CUES, SOUND_CUE_LABELS } from '@shared/domain/sounds'
 import { createSoundPlayer } from '@/sounds'
 
-const props = withDefaults(defineProps<{ group?: 'all' | 'selection' | 'presentation' | 'data' }>(), { group: 'all' })
+const props = withDefaults(defineProps<{ group?: 'all' | 'selection' | 'presentation' | 'appearance' | 'data' }>(), { group: 'all' })
 const settings = useSettingsStore()
 const error = ref('')
 const busy = ref(false)
@@ -37,9 +37,10 @@ const layers = [
   { key: 'photos', id: 'photo-controls', title: 'Фото прогресса', hint: 'Локальная галерея на дашборде.' }
 ] as const
 const visibleLayers = computed(() => layers.filter(layer => props.group === 'all'
+  || (props.group === 'appearance' && layer.key === 'sound')
   || (props.group === 'selection' ? ['inventory'].includes(layer.key)
     : props.group === 'data' ? ['weight', 'photos', 'ai'].includes(layer.key)
-      : !['inventory', 'ai'].includes(layer.key))))
+      : props.group === 'presentation' && !['inventory', 'ai'].includes(layer.key))))
 const setters = {
   sound: settings.setSoundEnabled,
   weight: settings.setWeightEnabled, photos: settings.setPhotosEnabled,
@@ -120,7 +121,7 @@ function openExercisesTab(): void {
       </div>
       <AiProposalPanel v-if="layer.key === 'ai' && settings.ai.enabled" />
     </section>
-    <section v-if="group === 'all' || group === 'presentation'" class="settings-card space-y-4">
+    <section v-if="group === 'all' || group === 'presentation' || group === 'appearance'" class="settings-card space-y-4">
       <div data-testid="theme-controls"><h2 class="text-sm font-semibold text-white">Оформление</h2>
         <div class="mt-3 flex flex-wrap gap-2"><button v-for="theme in THEMES" :key="theme.id" type="button" class="setting-chip" :disabled="busy"
           :aria-pressed="settings.themeId === theme.id" @click="save(() => settings.setTheme(theme.id))">{{ theme.title }}</button></div>

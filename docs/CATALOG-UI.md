@@ -15,17 +15,19 @@ Goal: choose an exercise, understand the movement, start a break, and review its
 
 ## 1. Navigation
 
-Primary sections are «Сегодня», «Упражнения» and «Прогресс». The character scene is the home screen under «Сегодня». Existing character links open the corresponding view on that scene. Settings are a separate utility entry. Navigation uses `#/dashboard?tab=...&section=...`, with optional `exercise` and AI `task` parameters; browser Back restores the selected location. Legacy calendar/stats and laboratory/playground links remain supported.
+Primary sections are «Сегодня», «Упражнения», «Персонаж» and «Прогресс». Today puts the next exercise, location, reminder state and queue first. Character owns fitting, development and chronicle. Settings are a separate utility entry. Navigation uses `#/dashboard?tab=...&section=...`, with optional `exercise` and AI `task` parameters; browser Back restores the selected location. Legacy calendar/stats and laboratory/playground links remain supported.
 
 | Exercise subsection | Purpose |
 |---|---|
 | **Каталог** | Search, basic zone/availability filters, text instruction and explicit exercise start |
-| **Подбор под меня** | Mode, priorities, temporary accents, dose hints, equipment by location, Office conditions and physical limitations |
-| **Наборы** | Existing set management and dose-hint approval/revert |
+| **Подбор** | Strategy, exercise themes, priorities, temporary accents, equipment by location, Office conditions and physical limitations |
+| **Коллекции** | Existing set management, dose-hint mode, approval and revert |
 | **Следующие перерывы** | Keyboard-accessible queue editing |
 | **ИИ-помощник** | Task → request preview → proposals → reviewed application |
 
 JSON import and manual editing are catalog actions. Settings → developer tools retains the native laboratory, picker sandbox and coverage matrix. Their data/profile isolation remains unchanged.
+
+Selection settings are edited in a draft. The preview compares eligible exercises and relative probabilities, explains the first queue slot, and keeps edits across navigation. Apply sends changed fields to main, where conflicting changes are rejected and other current settings are preserved. Cancelling restores the saved profile. Switching the active location on Today remains immediate.
 
 ## 2. Library and exercise preview
 
@@ -57,7 +59,7 @@ Progress keeps the calendar/statistics and enabled diaries. Disabled weight/phot
 
 ### Exercise build and location
 
-The scene shows the active location and the exercise build. The primary set and optional accent change the relative weight of eligible movements. Set controls show their current availability and explain when a theme has no matches. Home uses the existing inventory field. Office has a separate inventory and defaults to quiet, low-sweat movements performed seated or standing. Each condition can be switched independently.
+Today shows the active location. Selection contains the exercise themes. The primary theme and optional accent change the relative weight of eligible movements. Theme controls show their current availability and explain when a theme has no matches. Home uses the existing inventory field. Office has a separate inventory and defaults to quiet, low-sweat movements performed seated or standing. Each condition can be switched independently.
 
 The popup shows posture beside duration when the exercise declares it. Legacy entries with inferred posture omit that label.
 

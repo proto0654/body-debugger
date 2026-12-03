@@ -15,13 +15,13 @@ const navigation = useDashboardNavigation()
 const catalog = useCatalogStore()
 const developerSections = ['developer', 'laboratory', 'sandbox', 'coverage']
 const section = computed({ get: () => developerSections.includes(navigation.location.section) ? 'developer' : navigation.location.section, set: value => navigation.navigate('settings', value) })
-const items = [{ id: 'general', label: 'Напоминания' }, { id: 'comfort', label: 'Удобство' }, { id: 'system', label: 'Система' }, { id: 'ai', label: 'Подключение ИИ' }, { id: 'developer', label: 'Для разработчика' }]
+const items = [{ id: 'general', label: 'Напоминания' }, { id: 'comfort', label: 'Оформление и звук' }, { id: 'system', label: 'Система' }, { id: 'ai', label: 'Подключение ИИ' }, { id: 'developer', label: 'Для разработчика' }]
 </script>
 
 <template>
   <SectionTabs v-model="section" :items="items" label="Настройки приложения">
     <PreferencesPanel v-if="section === 'general'" group="general" />
-    <ComfortSettingsPanel v-else-if="section === 'comfort'" group="presentation" />
+    <ComfortSettingsPanel v-else-if="section === 'comfort'" group="appearance" />
     <template v-else-if="section === 'system'"><SystemPanel /><AboutPanel /></template>
     <AiConnectionPanel v-else-if="section === 'ai'" />
     <template v-else>

@@ -149,7 +149,8 @@ export interface BodyDebuggerApi {
     payload: CatalogManualEditPayload
   ) => Promise<{ ok: boolean; changeset: Changeset } & CatalogListPayload>
   getBreakQueue: () => Promise<BreakQueuePayload>
-  saveBreakQueue: (payload: BreakQueuePayload) => Promise<BreakQueuePayload>
+  saveBreakQueue: (payload: BreakQueuePayload, expected?: BreakQueuePayload) => Promise<BreakQueuePayload | null>
+  applySelectionProfile: (payload: import('@shared/domain/selection-profile').SelectionProfileChange) => Promise<DataSnapshotPayload | null>
   onLlmChanged: (handler: (payload: LlmChangedPayload) => void) => () => void
   onCatalogUpdated: (handler: (payload: CatalogUpdatedPayload) => void) => () => void
 }

@@ -14,7 +14,8 @@ import CharacterChronicle from '@/components/character/CharacterChronicle.vue'
 import CharacterPortrait from '@/components/character/CharacterPortrait.vue'
 import ComicBubble from '@/components/character/ComicBubble.vue'
 import LaboratoryHost from '@/debug/LaboratoryHost.vue'
-import ExerciseBuildPanel from '@/components/catalog/ExerciseBuildPanel.vue'
+import QueueStrip from '@/components/catalog/QueueStrip.vue'
+import ReminderHud from '@/components/ReminderHud.vue'
 import { useCharacterAppearanceStore } from '@/stores/character-appearance'
 import { buildLabScenario, LAB_SCENARIOS, labSessionsAt, type LabScenarioId } from '@shared/domain/laboratory'
 import type { ExerciseLocation } from '@shared/types/settings'
@@ -32,6 +33,7 @@ import { useQueueStore } from '@/stores/queue'
 import { useCatalogStore } from '@/stores/catalog'
 import { useDashboardNavigation } from '@/stores/dashboard-navigation'
 import { useExerciseStartStore } from '@/stores/exercise-start'
+import { useSelectionProfileStore } from '@/stores/selection-profile'
 import type { DashboardTab } from '@shared/domain/dashboard-navigation'
 
 const navigation = useDashboardNavigation()
@@ -48,6 +50,7 @@ const breakQueue = useQueueStore()
 const catalog = useCatalogStore()
 const exerciseStart = useExerciseStartStore()
 const appearance = useCharacterAppearanceStore()
+const selectionProfile = useSelectionProfileStore()
 const sceneMode = ref<'today' | 'appearance' | 'history' | 'development'>('today')
 const sample = ref<{ id: LabScenarioId; title: string; sessions: CharacterContext['sessions'] } | null>(null)
 const historyPose = ref<ManualCharacterState | null>(null)
@@ -70,8 +73,7 @@ function showScene(mode: typeof sceneMode.value): void {
   sceneMode.value = mode
 }
 
-function showSample(event: Event): void {
-  const id = (event.target as HTMLSelectElement).value
+function showSample(id?: LabScenarioId): void {
   const scenario = LAB_SCENARIOS.find(item => item.id === id)
   showScene('history')
   if (!scenario) return
@@ -113,7 +115,8 @@ const journey = computed(() => characterJourney(sessions.history))
 const streak = computed(() => computeStreak(sessions.history, now.value))
 const todayDone = computed(() => sessions.history.filter(session => session.status === 'done' && localDateKey(new Date(session.completedAt ?? session.triggeredAt)) === localDateKey(now.value)).length)
 const dateLabel = computed(() => now.value.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' }))
-const tabs: { id: DashboardTab; label: string }[] = [{ id: 'today', label: 'Сегодня' }, { id: 'exercises', label: 'Упражнения' }, { id: 'progress', label: 'Прогресс' }]
+const tabs: { id: DashboardTab; label: string }[] = [{ id: 'today', label: 'Сегодня' }, { id: 'exercises', label: 'Упражнения' }, { id: 'character', label: 'Персонаж' }, { id: 'progress', label: 'Прогресс' }]
+const characterSections = [{ id: 'development', label: 'Путь героя' }, { id: 'appearance', label: 'Примерочная' }, { id: 'chronicle', label: 'Хроника' }]
 let clock: ReturnType<typeof setInterval> | undefined
 let reactionTimer: ReturnType<typeof setTimeout> | undefined
 let unsubscribeNavigation: (() => void) | undefined
@@ -189,75 +192,96 @@ async function triggerReminder(): Promise<void> {
   catch (cause) { console.warn('[dashboard] start failed', cause); actionError.value = 'Не удалось открыть разминку. Попробуйте ещё раз.' }
 }
 function openSection(id: DashboardTab): void {
-  if (id === 'today') showScene('today')
-  navigation.navigate(id)
+  navigation.navigate(id, id === 'character' ? 'development' : undefined)
 }
 
 function startRecommendation(): void {
-  if (exerciseStart.recommendation) void exerciseStart.start({ source: 'recommendation', token: exerciseStart.recommendation.token })
+  if (reminder.holdReason === 'popup') void triggerReminder()
+  else if (exerciseStart.recommendation) void exerciseStart.start({ source: 'recommendation', token: exerciseStart.recommendation.token })
 }
 </script>
 
 <template>
   <div class="dashboard-app">
-    <header class="dashboard-header"><p class="brand-label">BODY DEBUGGER <span class="ml-2 text-slate-400">/ ПЕРЕРЫВ В ПОЛЬЗУ СЕБЯ</span></p><button type="button" class="setting-chip" :aria-pressed="settings.paused" @click="settings.togglePause()">{{ settings.paused ? 'Продолжить' : 'Пауза' }}</button></header>
+    <header class="dashboard-header"><p class="brand-label">BODY DEBUGGER</p><ReminderHud /></header>
     <div class="dashboard-layout">
       <aside class="dashboard-navigation">
-        <nav aria-label="Разделы приложения"><button v-for="item in tabs" :key="item.id" type="button" :aria-current="tab === item.id || (item.id === 'today' && onScene) ? 'page' : undefined" @click="openSection(item.id)">{{ item.label }}</button></nav>
+        <nav aria-label="Разделы приложения"><button v-for="item in tabs" :key="item.id" type="button" :aria-current="tab === item.id ? 'page' : undefined" @click="openSection(item.id)">{{ item.label }}</button></nav>
         <button type="button" class="dashboard-settings-link" :aria-current="tab === 'settings' ? 'page' : undefined" @click="navigation.navigate('settings')">Настройки</button>
       </aside>
       <main class="dashboard-content space-y-5" :class="{ 'dashboard-content--laboratory': laboratoryActive }">
+        <div v-if="selectionProfile.dirty && !(tab === 'exercises' && section === 'profile')" class="profile-draft-banner" role="status">
+          <span>Есть черновик профиля подбора</span>
+          <button type="button" class="setting-chip" @click="navigation.navigate('exercises', 'profile')">Продолжить настройку</button>
+          <button type="button" class="setting-chip" :disabled="selectionProfile.busy" @click="selectionProfile.reset">Отменить правки</button>
+        </div>
         <template v-if="onScene">
-          <p class="brand-label text-slate-400">{{ dateLabel }}</p>
-          <div v-if="celebration" class="achievement-banner" role="status" aria-live="polite">✦ {{ celebration }}</div>
-          <section class="today-hero dashboard-character-scene" data-testid="today-hero">
+          <p v-if="tab === 'today'" class="text-sm capitalize text-slate-300">{{ dateLabel }}</p>
+          <div v-else class="character-heading">
+            <h1 class="text-2xl font-semibold">Персонаж</h1>
+            <nav class="dashboard-tabs" aria-label="Разделы персонажа">
+              <button v-for="item in characterSections" :key="item.id" type="button" :class="{ 'is-active': section === item.id }" :aria-current="section === item.id ? 'page' : undefined" @click="navigation.navigate('character', item.id)">{{ item.label }}</button>
+            </nav>
+          </div>
+          <div v-if="celebration && tab === 'today'" class="achievement-banner" role="status" aria-live="polite">✦ {{ celebration }}</div>
+          <section class="today-hero dashboard-character-scene" :class="{ 'today-briefing': tab === 'today' }" :data-testid="tab === 'today' ? 'today-hero' : undefined">
             <div class="hero-character" :class="{ 'hero-character--speaking': speaking }" :data-idle="!speaking" data-testid="character-scene">
               <ComicBubble v-if="sceneMode === 'today'" class="hero-speech" :animation-id="character.reaction.animationId" :variant="character.reaction.variant" :decoration="character.reaction.decoration" :caption="character.reaction.caption" :tone="character.reaction.tone" />
               <CharacterPortrait :pack-id="portraitPack" :reaction-id="speaking ? character.reaction.animationId : undefined" size="xl" :variant="speaking ? 'face' : 'body'" :show-label="false" :stage="portraitStage" :branch="portraitBranch" :build="portraitBuild" :emotion="historyPose?.emotion ?? character.emotion" :condition="portraitCondition" />
               <span class="character-badge">Форма {{ portraitStage + 1 }} / 6 · {{ CHARACTER_BRANCH_LABELS[portraitBranch] }}</span>
+              <button v-if="tab === 'today'" type="button" class="character-portal" @click="openSection('character')">Мой персонаж →</button>
               <p v-if="sceneMode === 'appearance' && appearance.dirty" class="mt-1 text-xs text-emerald-400">Примерка</p>
               <p v-if="sceneMode === 'history'" class="mt-1 text-xs text-amber-300">{{ sample ? `Пример · ${sample.title}` : 'Личная история' }}</p>
             </div>
-            <div v-if="sceneMode !== 'appearance'" class="hero-copy space-y-4">
-              <fieldset class="flex flex-wrap items-center gap-2" :disabled="locationBusy">
-                <legend class="sr-only">Место разминки</legend>
-                <button type="button" class="setting-chip" :aria-pressed="settings.location.active === 'home'" @click="changeLocation('home')">Дом</button>
-                <button type="button" class="setting-chip" :aria-pressed="settings.location.active === 'office'" @click="changeLocation('office')">Офис</button>
-                <button type="button" class="setting-chip" @click="navigation.navigate('exercises', 'profile')">Условия и инвентарь</button>
-              </fieldset>
-              <template v-if="exerciseStart.recommendation">
-                <h1 class="text-3xl font-semibold text-white">{{ exerciseStart.recommendation.exercise.title }}</h1>
-                <p class="text-sm text-slate-300">{{ exerciseStart.recommendation.exercise.durationSec }} секунд · одно упражнение</p>
-                <p class="max-w-lg text-sm leading-relaxed text-slate-300">{{ exerciseStart.recommendation.exercise.description }}</p>
-              </template>
-              <h1 v-else class="text-2xl font-semibold text-white">Короткий перерыв в пользу себя</h1>
-              <div class="flex flex-wrap gap-3"><button type="button" class="primary-action" :disabled="locationBusy || exerciseStart.busy || !exerciseStart.recommendation" @click="startRecommendation">Размяться сейчас ↗</button><button type="button" class="setting-chip" @click="navigation.navigate('exercises', 'library', { exerciseId: exerciseStart.recommendation?.exercise.id })">Как выполнять</button><button type="button" class="setting-chip" @click="navigation.navigate('exercises')">Выбрать другое</button></div>
-              <p class="text-sm text-slate-400">{{ reminder.nextTriggerLabel }}</p>
+            <div v-if="tab === 'today'" class="hero-copy space-y-4">
+              <div class="today-location">
+                <fieldset class="mmo-segments" :disabled="locationBusy">
+                  <legend class="sr-only">Место разминки</legend>
+                  <label><input type="radio" name="today-place" :checked="settings.location.active === 'home'" @change="changeLocation('home')"><span>Дом</span></label>
+                  <label><input type="radio" name="today-place" :checked="settings.location.active === 'office'" @change="changeLocation('office')"><span>Офис</span></label>
+                </fieldset>
+                <button type="button" class="character-portal" @click="navigation.navigate('exercises', 'profile')">Настроить подбор →</button>
+              </div>
+              <div>
+                <p class="today-kicker">{{ reminder.holdReason === 'popup' ? 'Текущая разминка' : 'Ближайшая разминка' }}</p>
+                <h1 class="today-exercise-title">{{ reminder.holdReason === 'popup' ? 'Попап открыт' : exerciseStart.recommendation?.exercise.title ?? 'Разминка' }}</h1>
+                <p v-if="exerciseStart.recommendation && reminder.holdReason !== 'popup'" class="text-sm tabular-nums text-slate-300">{{ exerciseStart.recommendation.exercise.durationSec }} сек на {{ exerciseStart.recommendation.exercise.timer?.perSide || exerciseStart.recommendation.exercise.perSide ? 'сторону' : 'упражнение' }}</p>
+              </div>
+              <p v-if="exerciseStart.recommendation && reminder.holdReason !== 'popup'" class="max-w-lg text-sm leading-relaxed text-slate-300">{{ exerciseStart.recommendation.exercise.description }}</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="primary-action" :disabled="locationBusy || exerciseStart.busy || (!exerciseStart.recommendation && reminder.holdReason !== 'popup')" @click="startRecommendation">{{ reminder.holdReason === 'popup' ? 'К открытой разминке' : 'Размяться сейчас' }}</button>
+                <button v-if="exerciseStart.recommendation && reminder.holdReason !== 'popup'" type="button" class="setting-chip" @click="navigation.navigate('exercises', 'library', { exerciseId: exerciseStart.recommendation.exercise.id })">Как выполнять</button>
+                <button type="button" class="setting-chip" @click="navigation.navigate('exercises')">Выбрать другое</button>
+              </div>
               <p v-if="exerciseStart.error" role="alert" class="text-sm text-red-300">{{ exerciseStart.error }} <button type="button" class="underline" @click="exerciseStart.refresh">Обновить</button></p>
             </div>
-            <CharacterSettingsPanel v-else class="scene-fitting" :preview="false" />
-            <div class="character-scene-tools flex flex-wrap items-center gap-2">
-              <button v-if="sceneMode !== 'today'" type="button" class="setting-chip" @click="showScene('today')">К моему персонажу</button>
-              <button type="button" class="setting-chip" :aria-pressed="sceneMode === 'appearance'" @click="showScene(sceneMode === 'appearance' ? 'today' : 'appearance')">Примерить образ</button>
-              <button type="button" class="setting-chip" :aria-pressed="sceneMode === 'development'" @click="showScene(sceneMode === 'development' ? 'today' : 'development')">Путь героя</button>
-              <button type="button" class="setting-chip" :aria-pressed="sceneMode === 'history' && !sample" @click="showScene('history')">Моя история</button>
-              <select aria-label="Пример развития" :value="sample?.id ?? ''" @change="showSample">
-                <option value="" disabled>Пример развития</option>
-                <option v-for="scenario in LAB_SCENARIOS" :key="scenario.id" :value="scenario.id">{{ scenario.title }}</option>
-              </select>
+            <CharacterSettingsPanel v-else-if="sceneMode === 'appearance'" class="scene-fitting" :preview="false" />
+            <div v-else-if="sceneMode === 'development'" class="hero-copy space-y-4">
+              <p class="text-sm text-slate-300" data-testid="character-condition">{{ character.conditionLabel }}</p>
+              <CharacterJourney />
+            </div>
+            <div v-else class="hero-copy space-y-3">
+              <h2 class="text-xl font-semibold">{{ sample?.title ?? 'Моя история' }}</h2>
+              <button v-if="sample" type="button" class="setting-chip" @click="showSample()">К моей истории</button>
+              <details>
+                <summary>Примеры развития</summary>
+                <div class="mmo-theme-picker mt-2">
+                  <button v-for="scenario in LAB_SCENARIOS" :key="scenario.id" type="button" class="mmo-slot" :aria-pressed="sample?.id === scenario.id" @click="showSample(scenario.id)">{{ scenario.title }}</button>
+                </div>
+              </details>
             </div>
           </section>
-          <section v-if="sceneMode === 'development'" class="settings-card space-y-3">
-            <p class="text-sm text-slate-300" data-testid="character-condition">{{ character.conditionLabel }}</p>
-            <CharacterJourney />
-          </section>
-          <CharacterChronicle v-else-if="sceneMode === 'history'" :key="chronicleContext.id"
+          <CharacterChronicle v-if="sceneMode === 'history'" :key="chronicleContext.id"
             :now="now" :context="chronicleContext" embedded :sample="!!sample" @start="triggerReminder" @scene="historyPose = $event" />
           <p v-if="actionError" role="alert" class="text-sm text-red-300">{{ actionError }}</p>
-          <ExerciseBuildPanel />
-          <section class="grid grid-cols-2 gap-3" aria-label="Твой прогресс"><div class="metric-card" data-testid="today-count"><p>Разминок сегодня</p><strong>{{ todayDone }}</strong></div><div class="metric-card" data-testid="current-streak"><p>Дней подряд</p><strong>{{ streak.current }}</strong><span>Рекорд: {{ Math.max(streak.max, progress.streak.max) }}</span></div></section>
-          <section class="settings-card"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-sm font-semibold">Следующие перерывы</h2><button type="button" class="setting-chip" @click="navigation.navigate('exercises', 'queue')">Изменить план →</button></div><p class="mt-3 text-sm text-slate-400" data-testid="queue-plan-hint">{{ breakQueue.summary || 'Автоподбор под твой профиль' }}</p></section>
-          <details v-if="settings.weight.enabled"><summary class="setting-chip">Записать вес</summary><WeightCard compact /></details>
+          <template v-if="tab === 'today'">
+            <QueueStrip compact @edit="navigation.navigate('exercises', 'queue')" />
+            <section class="today-metrics" aria-label="Твой прогресс">
+              <button type="button" class="metric-card" data-testid="today-count" @click="navigation.navigate('progress', 'calendar')"><p>Разминок сегодня</p><strong>{{ todayDone }}</strong></button>
+              <button type="button" class="metric-card" data-testid="current-streak" @click="navigation.navigate('progress', 'stats')"><p>Дней подряд</p><strong>{{ streak.current }}</strong><span>Рекорд: {{ Math.max(streak.max, progress.streak.max) }}</span></button>
+            </section>
+            <details v-if="settings.weight.enabled"><summary>Записать вес</summary><WeightCard compact /></details>
+          </template>
         </template>
         <ExercisesPanel v-else-if="tab === 'exercises'" />
         <ProgressPanel v-else-if="tab === 'progress'" :now="now" :initial-section="section as 'calendar' | 'stats' | 'weight' | 'photos'" @section="navigation.navigate('progress', $event)" @ai="navigation.navigate('exercises', 'ai', { task: 'tune' })" @settings="navigation.navigate('settings', 'comfort')" />

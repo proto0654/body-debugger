@@ -9,11 +9,17 @@ import type { SessionLoopStatePayload } from '@shared/types/events'
 export const useReminderStore = defineStore('reminder', () => {
   const paused = ref(false)
   const nextTriggerAt = ref<string | null>(null)
+  const countdownAnchorAt = ref<string | null>(null)
+  const heldProgress = ref<number | null>(null)
+  const holdReason = ref<SessionLoopStatePayload['holdReason']>()
   const intervalMinutes = ref(45)
 
   function apply(next: SessionLoopStatePayload): void {
     paused.value = next.paused
     nextTriggerAt.value = next.nextTriggerAt
+    countdownAnchorAt.value = next.countdownAnchorAt
+    heldProgress.value = next.heldProgress
+    holdReason.value = next.holdReason
     intervalMinutes.value = next.intervalMinutes
   }
 
@@ -31,6 +37,9 @@ export const useReminderStore = defineStore('reminder', () => {
   return {
     paused,
     nextTriggerAt,
+    countdownAnchorAt,
+    heldProgress,
+    holdReason,
     intervalMinutes,
     nextTriggerLabel,
     apply

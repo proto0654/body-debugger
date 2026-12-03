@@ -423,7 +423,7 @@ describe('PopupView — staged timer', () => {
     vi.advanceTimersByTime(30000)
     await nextTick()
     expect(wrapper.get('.popup-timer-phase').text()).toBe('Смените сторону')
-    expect(wrapper.findAll('.popup-cast-fill').map(node => node.attributes('style'))).toEqual(['width: 100%;', 'width: 0%;'])
+    expect(wrapper.findAll('.popup-cast-track .popup-cast-fill').map(node => node.attributes('style'))).toEqual(['width: 100%;', 'width: 0%;'])
     expect(soundPlayer.play).toHaveBeenCalledExactlyOnceWith('alert')
     expect(findButton(wrapper, 'Готово').attributes('disabled')).toBeDefined()
     vi.advanceTimersByTime(5000)
@@ -526,7 +526,7 @@ describe('PopupView — staged timer', () => {
 describe('PopupView — skip flow', () => {
   it('keeps snooze readable for the whole quiet window with reduced motion', async () => {
     wrapper = await mountPopup({ reduceMotion: true })
-    await findButton(wrapper, 'Отложить').trigger('click')
+    await findButton(wrapper, 'Отложить на 5 мин').trigger('click')
     await flushMicrotasks()
     expect(wrapper.get('[role="status"]').text()).toContain('через пять минут')
     vi.advanceTimersByTime(REACTION_TIMING_MS.quiet - 1)

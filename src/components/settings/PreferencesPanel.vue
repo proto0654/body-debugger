@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ComfortSettingsPanel from './ComfortSettingsPanel.vue'
 import { SEVERITY_LABELS, SEVERITY_ORDER } from '@shared/domain/severity'
 import {
@@ -29,6 +29,9 @@ withDefaults(defineProps<{ group?: 'all' | 'general' | 'selection' }>(), { group
 const settings = useSettingsStore()
 const saving = ref(false)
 const error = ref('')
+const interval = ref(settings.intervalMinutes)
+watch(() => settings.intervalMinutes, value => { interval.value = value })
+const rules = { soft: 'После старта', medium: 'После 80% рабочего времени', hardcore: 'После 80% и удержания' }
 
 const activeProfileShifts = computed(() => {
   const now = Date.now()
@@ -69,6 +72,7 @@ async function onIntervalChange(event: Event): Promise<void> {
   const minutes = normalizeIntervalMinutes(input.value)
 
   if (minutes !== null) await saveSetting(() => settings.setIntervalMinutes(minutes))
+  interval.value = settings.intervalMinutes
   input.value = String(settings.intervalMinutes)
 }
 
@@ -111,10 +115,12 @@ function focusChipLabel(level: -1 | 0 | 1 | 2): string {
       v-if="group !== 'selection'"
     >
       <h2 class="text-sm font-semibold text-white">Интервал напоминаний</h2>
-      <p class="mt-1 text-xs text-slate-500">
-        От {{ INTERVAL_MINUTES_MIN }} до {{ INTERVAL_MINUTES_MAX }} минут; отсчёт идёт от
-        последнего ответа на попап.
-      </p>
+      <p class="mt-1 text-sm text-slate-300">Отсчёт начинается после ответа на разминку. Интервал также влияет на длительность и доступную нагрузку.</p>
+      <label class="mmo-range mt-4">
+        <span>Интервал <output>{{ interval }} мин</output></span>
+        <input v-model.number="interval" type="range" :min="INTERVAL_MINUTES_MIN" :max="INTERVAL_MINUTES_MAX" step="1" :disabled="saving" @change="onIntervalChange">
+        <span class="mmo-range-labels"><span>{{ INTERVAL_MINUTES_MIN }} мин</span><span>{{ INTERVAL_MINUTES_MAX }} мин</span></span>
+      </label>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <input
           :value="settings.intervalMinutes"
@@ -144,9 +150,13 @@ function focusChipLabel(level: -1 | 0 | 1 | 2): string {
       </div>
       <div class="mt-4 border-t border-slate-800 pt-4 space-y-2" data-testid="severity-controls">
         <p class="text-sm font-semibold text-white">Подтверждение выполнения</p>
-        <div class="flex flex-wrap gap-2"><button v-for="severity in SEVERITY_ORDER" :key="severity" type="button" :disabled="saving" class="setting-chip"
-          :aria-pressed="settings.severity === severity" @click="saveSetting(() => settings.setSeverity(severity))">{{ SEVERITY_LABELS[severity] }}</button></div>
-        <p class="text-xs text-slate-400">Мягкая — завершить после старта. Средняя — пройти 80% таймера. Жёсткая — дополнительно удержать «Готово».</p>
+        <fieldset class="mmo-radio-cards" :disabled="saving">
+          <legend class="sr-only">Когда доступно «Готово»</legend>
+          <label v-for="severity in SEVERITY_ORDER" :key="severity">
+            <input type="radio" name="completion-rules" :checked="settings.severity === severity" @change="saveSetting(() => settings.setSeverity(severity))">
+            <strong>{{ SEVERITY_LABELS[severity] }}</strong><span>{{ rules[severity] }}</span>
+          </label>
+        </fieldset>
       </div>
     </section>
 
@@ -260,7 +270,7 @@ function focusChipLabel(level: -1 | 0 | 1 | 2): string {
 
       <div class="mt-4 border-t border-slate-800 pt-4" data-testid="auto-tune-controls">
         <p class="text-sm font-semibold text-white">Подсказки дозы</p>
-        <p class="mt-1 text-xs text-slate-500">Значки в «Упражнения → Наборы»; попап не трогаем.</p>
+        <p class="mt-1 text-xs text-slate-500">Значки находятся в разделе «Упражнения → Коллекции».</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <button
             v-for="mode in (['suggest', 'auto', 'off'] as const)"

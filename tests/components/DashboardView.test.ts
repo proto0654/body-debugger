@@ -91,8 +91,9 @@ describe('DashboardView — optional layers', () => {
   it('opens identity and build beside the main character scene', async () => {
     wrapper = mountDashboard()
     expect(wrapper.get('nav[aria-label="Разделы приложения"]').findAll('button').map(button => button.text()))
-      .toEqual(['Сегодня', 'Упражнения', 'Прогресс'])
-    await wrapper.findAll('button').find(button => button.text() === 'Примерить образ')!.trigger('click')
+      .toEqual(['Сегодня', 'Упражнения', 'Персонаж', 'Прогресс'])
+    await wrapper.findAll('button').find(button => button.text() === 'Персонаж')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Примерочная')!.trigger('click')
     expect(wrapper.findAll('[data-character-pack]')).toHaveLength(10)
     expect(wrapper.findAll('[data-build]')).toHaveLength(3)
     await wrapper.findAll('button').find(button => button.text() === 'Путь героя')!.trigger('click')
@@ -101,7 +102,8 @@ describe('DashboardView — optional layers', () => {
 
   it('keeps the real-history chronicle free of manual state overrides', async () => {
     wrapper = mountDashboard([makeSession({ exerciseId: 'neck-tilts' })])
-    await wrapper.findAll('button').find(button => button.text() === 'Моя история')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Персонаж')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Хроника')!.trigger('click')
     expect(wrapper.find('[data-testid="manual-character-controls"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="chronicle"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="chronicle-transport"]').exists()).toBe(true)
@@ -109,15 +111,17 @@ describe('DashboardView — optional layers', () => {
 
   it('previews a named sample on the current scene and returns without adding sessions', async () => {
     wrapper = mountDashboard()
+    await wrapper.findAll('button').find(button => button.text() === 'Персонаж')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'Хроника')!.trigger('click')
     const portrait = wrapper.get('[data-testid="character-scene"]').element
-    await wrapper.get('select[aria-label="Пример развития"]').setValue('growth')
+    await wrapper.findAll('button').find(button => button.text() === 'От новичка до пика')!.trigger('click')
     expect(wrapper.get('[data-testid="chronicle-transport"]').text()).toContain('От новичка до пика')
     const slider = wrapper.get<HTMLInputElement>('input[aria-label="Позиция в истории"]')
     await slider.setValue(slider.attributes('max')!)
     expect(wrapper.get('[data-testid="character-scene"]').element).toBe(portrait)
     expect(wrapper.get('[data-testid="character-scene"]').text()).toContain('Форма 6 / 6')
     expect(useSessionsStore().history).toHaveLength(0)
-    await wrapper.findAll('button').find(button => button.text() === 'К моему персонажу')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.text() === 'К моей истории')!.trigger('click')
     expect(wrapper.get('[data-testid="character-scene"]').text()).toContain('Форма 1 / 6')
     expect(wrapper.find('[data-testid="chronicle-transport"]').exists()).toBe(false)
   })
@@ -231,11 +235,12 @@ describe('DashboardView — optional layers', () => {
 
   it('turns the inventory on and shows the equipment chips', async () => {
     wrapper = mountDashboard()
-
-    await clickIn(wrapper, 'inventory-controls', 'Вкл')
-
-    expect(saveSettings.mock.calls[0][0].inventory.enabled).toBe(true)
-    expect(wrapper.get('[data-testid="inventory-items"]').text()).toContain('Мешок 50 кг')
+    useDashboardNavigation().navigate('exercises', 'profile')
+    await nextTick()
+    const inventory = wrapper.get('[data-testid="inventory-controls"]')
+    await inventory.findAll('input[type="checkbox"]').find(input => input.element.parentElement?.textContent?.includes('Учитывать инвентарь'))!.setValue(true)
+    expect(saveSettings).not.toHaveBeenCalled()
+    expect(inventory.text()).toContain('Мешок 50 кг')
   })
 
   it('switches the theme', async () => {
@@ -248,13 +253,14 @@ describe('DashboardView — optional layers', () => {
 
   it('turns photos on and renders the gallery card', async () => {
     wrapper = mountDashboard()
-
-    await clickIn(wrapper, 'photo-controls', 'Вкл')
+    useDashboardNavigation().navigate('progress')
+    await nextTick()
+    await wrapper.findAll('button').find(button => button.text() === 'Подключить фотографии')!.trigger('click')
+    for (let step = 0; step < 10; step += 1) await Promise.resolve()
+    await nextTick()
 
     expect(saveSettings.mock.calls[0][0].photos.enabled).toBe(true)
     expect(listPhotos).toHaveBeenCalled()
-    await wrapper.findAll('nav button').find(button => button.text() === 'Прогресс')!.trigger('click')
-    await wrapper.findAll('nav button').find(button => button.text() === 'Фотографии')!.trigger('click')
     expect(wrapper.get('[data-testid="photo-gallery"]').text()).toContain('Фото пока нет')
   })
 

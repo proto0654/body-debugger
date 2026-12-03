@@ -459,7 +459,7 @@ function explainFromSeed(input: PickInput, seed: number): PickExplanation {
   const now = (input.now ?? nowDate()).getTime()
   const catalogById = new Map((input.historyCatalog ?? input.catalog).map((exercise) => [exercise.id, exercise]))
   const scene = buildScene(catalogById, input.recentSessions, now)
-  const focus = effectiveFocus(input.focus ?? emptyFocusV2(), input.settings.profileShifts ?? [])
+  const focus = effectiveFocus(input.focus ?? emptyFocusV2(), input.settings.profileShifts ?? [], now)
   const random = mulberry32(seed)
 
   const candidates: PickCandidate[] = []

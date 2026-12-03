@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ZONE_LABELS, METHOD_LABELS, ZONES, METHODS } from '@shared/constants/catalog-axes'
 import type { Method, Zone } from '@shared/types/exercise-v2'
 import { useCatalogStore } from '@/stores/catalog'
 import { useQueueStore } from '@/stores/queue'
 
+const props = defineProps<{ compact?: boolean }>()
+const emit = defineEmits<{ edit: [] }>()
 const catalog = useCatalogStore()
 const queue = useQueueStore()
-const available = computed(() => catalog.resolved.filter(exercise => !catalog.unavailableReason(exercise.id)))
+const query = ref('')
+const selected = ref<number | null>(null)
+const available = computed(() => catalog.resolved.filter(exercise => !catalog.unavailableReason(exercise.id) && exercise.title.toLocaleLowerCase('ru').includes(query.value.trim().toLocaleLowerCase('ru'))))
 const error = ref('')
 const busy = ref(false)
 async function save(action: () => Promise<void>): Promise<void> {
@@ -15,13 +19,14 @@ async function save(action: () => Promise<void>): Promise<void> {
   busy.value = true
   error.value = ''
   try { await action() }
-  catch (cause) { console.warn('[queue-strip] save failed', cause); error.value = 'Не удалось сохранить план. Предыдущее состояние восстановлено.' }
+  catch (cause) { console.warn('[queue-strip] save failed', cause); error.value = 'Не удалось сохранить план. Проверьте текущий порядок перерывов и попробуйте ещё раз.' }
   finally { busy.value = false }
 }
 
 onMounted(() => {
-  void queue.refresh()
+  if (!props.compact) void queue.refresh()
 })
+watch(() => JSON.stringify(queue.queue), () => { if (!busy.value) selected.value = null })
 
 function titleOf(id: string): string {
   return catalog.resolved.find((ex) => ex.id === id)?.title ?? id
@@ -45,70 +50,51 @@ async function moveToSlot(exerciseId: string, index: number): Promise<void> {
 async function setConstraint(index: number, axis: 'zone' | 'method', key: string): Promise<void> {
   await save(() => queue.setSlot(index, { kind: 'constraint', axis, key: key as Zone | Method }))
 }
+
+function openSlot(index: number): void {
+  selected.value = selected.value === index ? null : index
+  query.value = ''
+}
 </script>
 
 <template>
-  <section class="settings-card space-y-2" data-testid="queue-strip" aria-label="Очередь следующих перерывов">
+  <section class="mmo-panel queue-panel" data-testid="queue-strip" aria-label="Очередь следующих перерывов">
+    <header class="queue-heading">
+      <h2>Следующие перерывы</h2>
+      <button v-if="compact" type="button" class="character-portal" @click="emit('edit')">Изменить план →</button>
+    </header>
     <p v-if="error" role="alert" class="text-sm text-red-300">{{ error }}</p>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold text-white">Следующие перерывы</h2>
-      <p v-if="queue.summary" class="text-[11px] text-slate-400">План: {{ queue.summary }}</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <div
-        v-for="(slot, index) in queue.queue.slots"
-        :key="index"
-        class="min-w-[140px] flex-1 rounded border border-dashed border-slate-700 bg-slate-950/50 p-2 text-xs"
-      >
-        <p class="text-[10px] uppercase tracking-wide text-slate-500">Слот {{ index + 1 }}</p>
-        <p class="mt-1 text-slate-200">{{ slotLabel(index) }}</p>
-        <div class="mt-2 flex flex-wrap gap-1">
-          <button type="button" class="setting-chip text-[10px]" :disabled="busy" @click="save(() => queue.clearSlot(index))">Очистить</button>
-          <details class="relative">
-            <summary class="setting-chip cursor-pointer text-[10px]">В очередь</summary>
-            <div class="absolute z-20 mt-1 max-h-48 w-56 overflow-y-auto rounded border border-slate-700 bg-slate-950 p-1 shadow-lg">
-              <button
-                v-for="ex in available"
-                :key="ex.id"
-                type="button"
-                class="block w-full truncate px-2 py-1 text-left text-[11px] text-slate-300 hover:bg-slate-800"
-                @click="moveToSlot(ex.id, index)"
-              >
-                {{ ex.emojiFallback }} {{ ex.title }}
-              </button>
-              <p v-if="!available.length" class="p-2 text-slate-400">Нет доступных упражнений.</p>
-            </div>
-          </details>
-          <details class="relative">
-            <summary class="setting-chip cursor-pointer text-[10px]">Ограничение</summary>
-            <div class="absolute z-20 mt-1 w-48 rounded border border-slate-700 bg-slate-950 p-1 shadow-lg">
-              <button
-                v-for="zone in ZONES"
-                :key="zone"
-                type="button"
-                class="block w-full px-2 py-1 text-left text-[11px] text-slate-300 hover:bg-slate-800"
-                @click="setConstraint(index, 'zone', zone)"
-              >
-                {{ ZONE_LABELS[zone] }}
-              </button>
-              <button
-                v-for="method in METHODS"
-                :key="method"
-                type="button"
-                class="block w-full px-2 py-1 text-left text-[11px] text-slate-300 hover:bg-slate-800"
-                @click="setConstraint(index, 'method', method)"
-              >
-                {{ METHOD_LABELS[method] }}
-              </button>
-            </div>
-          </details>
-        </div>
+    <ol class="mmo-slot-grid">
+      <li v-for="(_, index) in queue.queue.slots" :key="index">
+        <div v-if="compact" class="mmo-slot"><small>{{ index === 0 ? 'Ближайший' : `Перерыв ${index + 1}` }}</small><strong>{{ slotLabel(index) }}</strong></div>
+        <button v-else type="button" class="mmo-slot w-full" :disabled="busy" :aria-expanded="selected === index" @click="openSlot(index)">
+          <small>{{ index === 0 ? 'Ближайший' : `Перерыв ${index + 1}` }}</small><strong>{{ slotLabel(index) }}</strong>
+        </button>
+      </li>
+    </ol>
+    <fieldset v-if="!compact && selected !== null" :disabled="busy" class="queue-editor space-y-3">
+      <legend>Перерыв {{ selected + 1 }} · {{ slotLabel(selected) }}</legend>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="setting-chip" @click="save(() => queue.clearSlot(selected!))">Автоподбор</button>
+        <button type="button" class="setting-chip" :disabled="selected === 0" @click="save(() => queue.moveSlot(selected!, selected! - 1))">Перенести раньше</button>
+        <button type="button" class="setting-chip" :disabled="selected === queue.queue.slots.length - 1" @click="save(() => queue.moveSlot(selected!, selected! + 1))">Перенести позже</button>
       </div>
-    </div>
-    <p class="text-[11px] text-slate-500">
-      Не сегодня:
-      <span v-if="queue.queue.excludeToday.length === 0">пусто</span>
-      <span v-for="id in queue.queue.excludeToday" :key="id" class="mr-1 text-slate-400">{{ titleOf(id) }}</span>
-    </p>
+      <details>
+        <summary>Задать зону или вид упражнения</summary>
+        <div class="mmo-theme-picker mt-2">
+          <button v-for="zone in ZONES" :key="zone" type="button" class="mmo-slot" @click="setConstraint(selected, 'zone', zone)"><small>Зона</small>{{ ZONE_LABELS[zone] }}</button>
+          <button v-for="method in METHODS" :key="method" type="button" class="mmo-slot" @click="setConstraint(selected, 'method', method)"><small>Вид упражнения</small>{{ METHOD_LABELS[method] }}</button>
+        </div>
+      </details>
+      <details>
+        <summary>Закрепить упражнение</summary>
+        <label class="mt-2 grid gap-1">Найти по названию <input v-model="query" type="search"></label>
+        <div class="mmo-theme-picker queue-exercise-list mt-2">
+          <button v-for="exercise in available" :key="exercise.id" type="button" class="mmo-slot" @click="moveToSlot(exercise.id, selected)">{{ exercise.emojiFallback }} {{ exercise.title }}</button>
+          <p v-if="!available.length" class="text-sm text-slate-300">Нет подходящих упражнений.</p>
+        </div>
+      </details>
+    </fieldset>
+    <p v-if="!compact && queue.queue.excludeToday.length" class="text-sm text-slate-300">Не сегодня · {{ queue.queue.excludeToday.map(titleOf).join(', ') }}</p>
   </section>
 </template>

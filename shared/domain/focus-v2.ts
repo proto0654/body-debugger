@@ -9,6 +9,7 @@ import type {
   Zone
 } from '../types/exercise-v2'
 import { isMethod, isZone } from '../constants/catalog-axes'
+import { nowMs } from './clock'
 
 export function emptyFocusV2(): FocusV2 {
   return {
@@ -118,12 +119,13 @@ export function normalizeProfileShifts(
 }
 
 /** Base focus + active profile shifts, clamped to [-1, 2]. */
-export function effectiveFocus(base: FocusV2, shifts: readonly ProfileShift[]): FocusV2 {
+export function effectiveFocus(base: FocusV2, shifts: readonly ProfileShift[], now = nowMs()): FocusV2 {
   const next: FocusV2 = {
     zones: { ...base.zones },
     methods: { ...base.methods }
   }
   for (const shift of shifts) {
+    if (!(Date.parse(shift.until) > now)) continue
     if (shift.axis === 'zone' && isZone(shift.key)) {
       next.zones[shift.key as Zone] = clampLevel(shift.level)
     }

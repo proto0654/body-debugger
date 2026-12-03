@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { CatalogBatch } from '@shared/types/exercise-v2'
+import type { AutoTuneMode, CatalogBatch } from '@shared/types/exercise-v2'
 import { useCatalogStore } from '@/stores/catalog'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -9,6 +9,10 @@ const settings = useSettingsStore()
 const busy = ref<string | null>(null)
 const newSetName = ref('')
 const renameDrafts = ref<Record<string, string>>({})
+const modeError = ref('')
+const doseModes = [
+  { id: 'off', label: 'Без подсказок' }, { id: 'suggest', label: 'Предлагать' }, { id: 'auto', label: 'Применять автоматически' }
+] as const
 
 const BATCH_KIND_LABELS: Record<CatalogBatch['kind'], string> = {
   shipped: 'Встроенные',
@@ -93,14 +97,22 @@ async function undoScale(exerciseId?: string): Promise<void> {
 
 const showHints = computed(() => settings.autoTune !== 'off')
 const scaleHistory = computed(() => settings.scaleHistory)
+
+async function setDoseMode(mode: AutoTuneMode): Promise<void> {
+  busy.value = 'dose-mode'
+  modeError.value = ''
+  try { await settings.setAutoTune(mode) }
+  catch { modeError.value = 'Не удалось сохранить режим подсказок.' }
+  finally { busy.value = null }
+}
 </script>
 
 <template>
   <section class="settings-card space-y-4" data-testid="catalog-sets">
     <div>
-      <h2 class="text-sm font-semibold text-white">Наборы упражнений</h2>
+      <h2 class="text-sm font-semibold text-white">Коллекции упражнений</h2>
       <p class="mt-1 text-xs text-slate-400">
-        Отключённый набор не участвует в подборе. Подсказки дозы — только здесь.
+        Включённые коллекции пополняют каталог и участвуют в подборе.
       </p>
     </div>
 
@@ -109,7 +121,7 @@ const scaleHistory = computed(() => settings.scaleHistory)
         v-model="newSetName"
         type="text"
         class="min-w-[12rem] flex-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100 outline-none focus:border-emerald-500"
-        placeholder="Название нового набора"
+        placeholder="Название коллекции"
         :disabled="busy === 'create'"
         @keydown.enter.prevent="createSet"
       />
@@ -119,7 +131,7 @@ const scaleHistory = computed(() => settings.scaleHistory)
         :disabled="busy === 'create' || !newSetName.trim()"
         @click="createSet"
       >
-        Создать набор
+        Создать коллекцию
       </button>
     </div>
 
@@ -183,8 +195,14 @@ const scaleHistory = computed(() => settings.scaleHistory)
       </li>
     </ul>
 
+    <fieldset class="mmo-panel space-y-2" :disabled="busy === 'dose-mode'">
+      <legend class="mmo-legend">Подсказки по длительности</legend>
+      <div class="mmo-segments">
+        <label v-for="mode in doseModes" :key="mode.id"><input type="radio" name="dose-mode" :checked="settings.autoTune === mode.id" @change="setDoseMode(mode.id)"><span>{{ mode.label }}</span></label>
+      </div>
+      <p v-if="modeError" role="alert" class="text-sm text-red-300">{{ modeError }}</p>
+    </fieldset>
     <div v-if="showHints && catalog.hints.length > 0" class="border-t border-slate-800 pt-4 space-y-3">
-      <h3 class="text-sm font-semibold text-white">Подсказки по дозе</h3>
       <ul class="space-y-2">
         <li
           v-for="hint in catalog.hints"
@@ -216,7 +234,6 @@ const scaleHistory = computed(() => settings.scaleHistory)
       </ul>
     </div>
     <p v-else-if="showHints" class="text-xs text-slate-500">Подсказок пока нет — нужно больше показов упражнений.</p>
-    <p v-else class="text-xs text-slate-500">Подсказки отключены в настройках autoTune.</p>
 
     <div v-if="scaleHistory.length > 0" class="border-t border-slate-800 pt-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">

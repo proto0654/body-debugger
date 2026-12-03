@@ -221,6 +221,7 @@ export function getLoopState(): SessionLoopStatePayload {
     nextTriggerAt: nextTriggerAt === null ? null : new Date(nextTriggerAt).toISOString(),
     countdownAnchorAt: countdownAnchorAt === null ? null : new Date(countdownAnchorAt).toISOString(),
     heldProgress,
+    ...(awaiting ? { holdReason: 'popup' as const } : awayStartedAt !== null ? { holdReason: 'away' as const } : {}),
     intervalMinutes: getSettings().intervalMinutes
   }
 }
@@ -535,9 +536,12 @@ export function triggerNow(reason: SessionTriggerReason = 'manual'): void {
 let recommendation: { fingerprint: string; token: string; picked: PickedExercise | null } | null = null
 
 function recommendationFingerprint(): string {
+  const settings = getSettings()
+  const now = nowDate()
   return createHash('sha256').update(JSON.stringify({
-    settings: getSettings(), catalog: getAvailableCatalog(), sessions: getSnapshot().sessions,
-    queue: getBreakQueue(), day: localDayIso(nowDate())
+    settings, catalog: getAvailableCatalog(), sessions: getSnapshot().sessions,
+    queue: getBreakQueue(), day: localDayIso(now),
+    activeShifts: settings.profileShifts.filter(shift => Date.parse(shift.until) > now.getTime()).length
   })).digest('hex')
 }
 
@@ -616,7 +620,10 @@ function tick(): void {
     const idleSec = simulation.idleSeconds ?? powerMonitor.getSystemIdleTime()
 
     if (idleSec >= AWAY_IDLE_SEC) {
-      awayStartedAt ??= now - idleSec * 1000
+      if (awayStartedAt === null) {
+        awayStartedAt = now - idleSec * 1000
+        publishLoopState()
+      }
       return
     }
 
@@ -638,6 +645,7 @@ function tick(): void {
         trigger('idle')
         return
       }
+      publishLoopState()
     }
 
     if (nextTriggerAt !== null && nextTriggerAt <= now) {

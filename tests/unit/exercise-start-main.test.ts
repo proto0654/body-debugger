@@ -69,6 +69,18 @@ describe('main-owned exercise launch', () => {
     expect(state.create).not.toHaveBeenCalled()
     expect(loop.previewNextExercise()!.token).not.toBe(preview.token)
   })
+  it('refreshes a recommendation when a temporary accent expires without a settings write', () => {
+    const expires = new Date(Date.now() + 10_000).toISOString()
+    persistence.updateSettings({
+      ...persistence.getSettings(),
+      profileShifts: [{ axis: 'method', key: 'strength', level: 2, source: 'user', until: expires }]
+    })
+    const preview = loop.previewNextExercise()!
+    vi.advanceTimersByTime(10_000)
+    expect(loop.startExercise({ source: 'recommendation', token: preview.token }).status).toBe('stale')
+    expect(loop.previewNextExercise()!.token).not.toBe(preview.token)
+    expect(state.create).not.toHaveBeenCalled()
+  })
   it('expires a recommendation after the underlying catalog changes', () => {
     const preview = loop.previewNextExercise()!
     catalog.setCatalogOverrides({ 'wrist-circles': { disabled: true } })

@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import { mergeSelectionProfile, type SelectionProfileChange } from '../../../shared/domain/selection-profile'
 import {
   IpcChannels,
   type DataAddWeightPayload,
@@ -8,6 +9,7 @@ import {
 } from '../../../shared/types/events'
 import {
   addWeightEntry,
+  getSettings,
   getSnapshot,
   removeWeightEntry,
   updateProgress,
@@ -56,6 +58,12 @@ export function registerPersistenceIpc(): void {
   ipcMain.handle(IpcChannels.DataGetSnapshot, () => getSnapshotRequest())
 
   ipcMain.handle(IpcChannels.DataSaveSettings, (_event, payload: DataSaveSettingsPayload) => saveSettingsRequest(payload))
+
+  ipcMain.handle(IpcChannels.DataApplySelection, (_event, payload: SelectionProfileChange) => {
+    if (!payload?.before || !payload.after) return null
+    const merged = mergeSelectionProfile(getSettings(), payload)
+    return merged ? saveSettingsRequest(merged) : null
+  })
 
   ipcMain.handle(IpcChannels.DataSaveProgress, (_event, payload: DataSaveProgressPayload) => saveProgressRequest(payload))
 

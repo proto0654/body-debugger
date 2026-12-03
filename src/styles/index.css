@@ -20,6 +20,13 @@ body {
   @apply bg-slate-950 text-slate-100 antialiased;
 }
 
+/* Native select menus can otherwise combine a system background with inherited text. */
+select option,
+select optgroup {
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-100);
+}
+
 /*
  * Themes (CONCEPT.md §10) override Tailwind v4 color tokens only. Every view
  * keeps its normal utility classes, so adding a theme never touches components.

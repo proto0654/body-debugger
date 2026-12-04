@@ -275,6 +275,7 @@ function startRecommendation(): void {
             :now="now" :context="chronicleContext" embedded :sample="!!sample" @start="triggerReminder" @scene="historyPose = $event" />
           <p v-if="actionError" role="alert" class="text-sm text-red-300">{{ actionError }}</p>
           <template v-if="tab === 'today'">
+            <CharacterJourney />
             <QueueStrip compact @edit="navigation.navigate('exercises', 'queue')" />
             <section class="today-metrics" aria-label="Твой прогресс">
               <button type="button" class="metric-card" data-testid="today-count" @click="navigation.navigate('progress', 'calendar')"><p>Разминок сегодня</p><strong>{{ todayDone }}</strong></button>

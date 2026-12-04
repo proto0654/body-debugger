@@ -199,10 +199,10 @@ describe('DashboardView — optional layers', () => {
     expect(wrapper.get('[data-testid="character-scene"] img').attributes('src')).toMatch(/stage-0-average/)
   })
 
-  it('keeps today focused on an exercise instead of profile and technical panels', () => {
+  it('shows character evolution alongside today’s exercise without technical panels', () => {
     wrapper = mountDashboard()
     expect(wrapper.find('[data-testid="today-hero"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="character-journey"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="character-journey"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Размяться сейчас')
     expect(wrapper.find('[data-testid="inventory-controls"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('JSON')

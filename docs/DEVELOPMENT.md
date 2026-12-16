@@ -163,9 +163,9 @@ still belong to the window rectangle and capture clicks — a click-through marg
 would need `setIgnoreMouseEvents`. Opaque fills matter on Windows DWM: avoid
 group `opacity` or punch-through on buttons and the portrait.
 
-The 320×360 popup keeps a full-width title/instruction band above an in-flow
+The 320×460 popup keeps a full-width title/instruction band above an in-flow
 row of timer/actions and portrait, packed to the bottom
-(`shared/constants/popup.ts`). Errors add 36 px (capped at 460). The timer waits
+(`shared/constants/popup.ts`). Errors add 36 px (capped at 520). The timer waits
 for «Начать». A saved result shows feedback for 4.5 seconds (6 for a new form,
 2.5 for skip/snooze) and then a 180 ms exit; an always-available close button
 skips the remaining reading time; a failed write leaves the popup retryable.

@@ -708,7 +708,6 @@ button:focus-visible, input:focus-visible {
 .popup-hud-copy {
   align-self: stretch;
   width: 100%;
-  max-height: 4.6em;
   min-height: 0;
   overflow-y: auto;
   margin: 0;

@@ -5,12 +5,12 @@
  */
 
 export const POPUP_WIDTH = 320
-/** Spare room for a 2-line title + long instruction above the columns. */
-export const POPUP_BASE_HEIGHT = 360
+/** Room for the instruction as well as the title and controls. */
+export const POPUP_BASE_HEIGHT = 460
 /** Height with the details row visible but collapsed. */
-export const POPUP_EXTRAS_COLLAPSED_HEIGHT = 390
+export const POPUP_EXTRAS_COLLAPSED_HEIGHT = 490
 /** Height with the optional details block expanded. */
-export const POPUP_EXTRAS_HEIGHT = 420
-export const POPUP_MAX_HEIGHT = 460
+export const POPUP_EXTRAS_HEIGHT = 520
+export const POPUP_MAX_HEIGHT = 520
 /** Gap between the popup and the screen edge. */
 export const POPUP_SCREEN_MARGIN = 16

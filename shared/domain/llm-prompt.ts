@@ -9,14 +9,14 @@ description <= 220 chars in the imperative with one technique cue, title <= 40 c
 all texts in Russian. \`zones\` are load shares summing to 1.0. Do not invent ids.
 Do not repeat existing titles.
 Enums (ASCII ids only — do NOT emit Russian labels as method/zone values):
-method ∈ mobility | strength | cardio | striking | balance
-  (UI synonyms: Растяжки и йога→mobility, Силовая→strength, Лёгкая атлетика→cardio, Ударка→striking, Баланс→balance)
+method ∈ mobility | loosen_up | strength | cardio | striking | balance
+  (UI synonyms: Растяжки и йога→mobility, Похрустим→loosen_up, Силовая→strength, Лёгкая атлетика→cardio, Ударка→striking, Баланс→balance)
 zone keys ∈ upper | core | lower | full
   (UI synonyms: Верх→upper, Кор и пояс→core, Низ→lower, Комплекс→full)
 avoidIf ∈ neck | shoulder | wrist | lower_back | knee | ankle
 posture ∈ seated | standing | floor
 Numbers must be JSON numbers (not strings). For striking/cardio, context may use quiet:false and/or noSweat:false.
-Timer floors: mobility/balance minSec≥20; strength/cardio/striking minSec≥30.`
+Timer floors: mobility/loosen_up/balance minSec≥20; strength/cardio/striking minSec≥30.`
 
 export interface GenerateCell {
   zone: Zone
@@ -109,7 +109,7 @@ export function buildGeneratePayload(input: {
       emojiFallback: exercise.emojiFallback
     })),
     schema:
-      'ExerciseV2 without id/source/status; method must be one of mobility|strength|cardio|striking|balance; zone keys upper|core|lower|full'
+      'ExerciseV2 without id/source/status; method must be one of mobility|loosen_up|strength|cardio|striking|balance; zone keys upper|core|lower|full'
   }
 }
 

@@ -11,6 +11,7 @@ export const ZONE_LABELS: Record<Zone, string> = {
 
 export const METHODS: readonly Method[] = [
   'mobility',
+  'loosen_up',
   'strength',
   'cardio',
   'striking',
@@ -19,6 +20,7 @@ export const METHODS: readonly Method[] = [
 
 export const METHOD_LABELS: Record<Method, string> = {
   mobility: 'Растяжки и йога',
+  loosen_up: 'Похрустим',
   strength: 'Силовая',
   cardio: 'Лёгкая атлетика',
   striking: 'Ударка',

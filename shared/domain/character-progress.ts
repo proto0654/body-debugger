@@ -80,17 +80,17 @@ function doneSessions(sessions: readonly Session[]): Session[] {
 /**
  * Per-session branch rule from Catalog V2 (§1.2): dominant zone/method, first match wins.
  * 1. dominant zone upper → posture
- * 2. dominant zone core + mobility → posture
+ * 2. dominant zone core + mobility or loosen_up → posture
  * 3. strength or striking → power
- * 4. mobility or balance → mobility
+ * 4. mobility, loosen_up or balance → mobility
  * 5. otherwise → no point
  */
 export function branchOfV2(exercise: ExerciseV2): Exclude<CharacterBranch, 'neutral'> | null {
   const zone = dominantZone(exercise.zones)
   if (zone === 'upper') return 'posture'
-  if (zone === 'core' && exercise.method === 'mobility') return 'posture'
+  if (zone === 'core' && (exercise.method === 'mobility' || exercise.method === 'loosen_up')) return 'posture'
   if (exercise.method === 'strength' || exercise.method === 'striking') return 'power'
-  if (exercise.method === 'mobility' || exercise.method === 'balance') return 'mobility'
+  if (exercise.method === 'mobility' || exercise.method === 'loosen_up' || exercise.method === 'balance') return 'mobility'
   return null
 }
 

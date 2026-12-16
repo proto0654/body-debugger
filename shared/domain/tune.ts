@@ -222,6 +222,7 @@ function axisOutcomeShares(
   const zoneSkip: Record<string, number> = { upper: 0, core: 0, lower: 0, full: 0 }
   const methodDone: Record<string, number> = {
     mobility: 0,
+    loosen_up: 0,
     strength: 0,
     cardio: 0,
     striking: 0,
@@ -229,6 +230,7 @@ function axisOutcomeShares(
   }
   const methodSkip: Record<string, number> = {
     mobility: 0,
+    loosen_up: 0,
     strength: 0,
     cardio: 0,
     striking: 0,

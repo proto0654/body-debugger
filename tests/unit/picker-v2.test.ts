@@ -105,6 +105,7 @@ describe('picker v2', () => {
       shareActual: { upper: 0.1, core: 0.1, lower: 0.7, full: 0.1 },
       shareMethodActual: {
         mobility: 0.2,
+        loosen_up: 0,
         strength: 0.2,
         cardio: 0.2,
         striking: 0.2,

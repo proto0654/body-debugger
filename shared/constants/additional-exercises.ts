@@ -21,6 +21,41 @@ interface Movement {
 
 const movements: Movement[] = [
   {
+    id: 'loosen-reach-up', title: 'Потягивание вверх',
+    description: 'Сядьте устойчиво или встаньте. Поднимите руки до комфортной высоты, мягко потянитесь вверх и опустите. Не задерживайте дыхание.',
+    method: 'loosen_up', zone: 'upper', context: seated, avoidIf: ['shoulder']
+  },
+  {
+    id: 'loosen-shoulder-rolls', title: 'Плавные круги плечами',
+    description: 'Опустите руки. Медленно поднимите плечи, отведите назад и опустите. Через несколько повторов смените направление.',
+    method: 'loosen_up', zone: 'upper', context: seated, avoidIf: ['shoulder', 'neck']
+  },
+  {
+    id: 'loosen-seated-cat-cow', title: 'Мягкий прогиб сидя',
+    description: 'Положите ладони на бёдра. Плавно приподнимите грудь, затем слегка округлите спину. Двигайтесь в удобной амплитуде.',
+    method: 'loosen_up', zone: 'core', context: seated, avoidIf: ['lower_back']
+  },
+  {
+    id: 'loosen-seated-turn', title: 'Повороты корпуса сидя',
+    description: 'Сядьте устойчиво, стопы на полу. Плавно поверните грудную клетку в сторону, вернитесь в центр и смените сторону. Не тяните себя руками.',
+    method: 'loosen_up', zone: 'core', context: seated, avoidIf: ['lower_back']
+  },
+  {
+    id: 'loosen-seated-toe-reach', title: 'Наклон к носку сидя',
+    description: 'Сядьте на устойчивый стул, выставьте одну ногу пяткой на пол. С прямой спиной слегка наклонитесь от таза к носку до мягкого натяжения, затем смените ногу. Доставать носок не обязательно.',
+    method: 'loosen_up', zone: 'lower', context: seated, avoidIf: ['lower_back', 'knee'], perSide: true
+  },
+  {
+    id: 'loosen-ankle-circles', title: 'Круги стопой сидя',
+    description: 'Сидя на устойчивом стуле, слегка приподнимите стопу и медленно покрутите ею в обе стороны. Поменяйте ногу.',
+    method: 'loosen_up', zone: 'lower', context: seated, avoidIf: ['ankle'], perSide: true
+  },
+  {
+    id: 'loosen-standing-side-stretch', title: 'Потягивание вбок',
+    description: 'Встаньте устойчиво, поднимите одну руку до комфортной высоты и мягко потянитесь в противоположную сторону. Вернитесь и смените руку.',
+    method: 'loosen_up', zone: 'full', context: standing, avoidIf: ['shoulder', 'lower_back'], perSide: true
+  },
+  {
     id: 'seated-shoulder-blade-slide', title: 'Скольжение лопаток сидя',
     description: 'Опустите руки. Мягко потяните лопатки вниз, затем отпустите. Сохраняйте свободное дыхание.',
     method: 'mobility', zone: 'upper', context: seated, avoidIf: ['shoulder', 'neck']

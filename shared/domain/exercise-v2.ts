@@ -60,7 +60,7 @@ export function round5(sec: number): number {
 }
 
 export function timerFloor(method: Method): number {
-  return method === 'mobility' || method === 'balance'
+  return method === 'mobility' || method === 'loosen_up' || method === 'balance'
     ? TIMER_FLOOR_MOBILITY
     : TIMER_FLOOR_LOAD
 }
@@ -342,6 +342,7 @@ export function toExerciseV1(
 
 function methodToFocus(method: Method): Exercise['focus'] {
   if (method === 'cardio') return ['light_athletics']
+  if (method === 'loosen_up') return ['mobility']
   return [method]
 }
 

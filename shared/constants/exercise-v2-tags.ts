@@ -23,7 +23,7 @@ export type ShippedV2Tag = {
 }
 
 function timer(defaultSec: number, method: Method, perSide = false): ExerciseTimer {
-  const floor = method === 'mobility' || method === 'balance' ? 20 : 30
+  const floor = method === 'mobility' || method === 'loosen_up' || method === 'balance' ? 20 : 30
   const minSec = Math.max(floor, Math.round((0.7 * defaultSec) / 5) * 5)
   const maxSec = Math.max(minSec, Math.round((1.5 * defaultSec) / 5) * 5)
   return {

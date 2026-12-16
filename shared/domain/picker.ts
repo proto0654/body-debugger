@@ -148,6 +148,7 @@ function buildScene(
   const zoneCounts: Record<Zone, number> = { upper: 0, core: 0, lower: 0, full: 0 }
   const methodCounts: Record<Method, number> = {
     mobility: 0,
+    loosen_up: 0,
     strength: 0,
     cardio: 0,
     striking: 0,
@@ -185,6 +186,7 @@ function buildScene(
   const shareActual: Record<Zone, number> = { upper: 0, core: 0, lower: 0, full: 0 }
   const shareMethodActual: Record<Method, number> = {
     mobility: 0,
+    loosen_up: 0,
     strength: 0,
     cardio: 0,
     striking: 0,

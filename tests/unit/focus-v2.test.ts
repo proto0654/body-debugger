@@ -21,6 +21,13 @@ describe('focus v2 migration', () => {
     void focus
   })
 
+  it('keeps existing preferences and gives the new direction a neutral default', () => {
+    const focus = normalizeFocusV2({ methods: { mobility: 2 }, zones: { upper: 1 } })
+    expect(focus.methods.mobility).toBe(2)
+    expect(focus.methods.loosen_up).toBe(0)
+    expect(focus.zones.upper).toBe(1)
+  })
+
   it('applies profile shifts on top of base focus', () => {
     const base = migrateFocusV1({ primary: null, accents: [] })
     const effective = effectiveFocus(base, [

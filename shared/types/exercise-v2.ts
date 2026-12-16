@@ -1,7 +1,7 @@
 /** Catalog V2 exercise model (docs/CATALOG-V2.md §2). */
 
 export type Zone = 'upper' | 'core' | 'lower' | 'full'
-export type Method = 'mobility' | 'strength' | 'cardio' | 'striking' | 'balance'
+export type Method = 'mobility' | 'loosen_up' | 'strength' | 'cardio' | 'striking' | 'balance'
 export type Limitation = 'neck' | 'shoulder' | 'wrist' | 'lower_back' | 'knee' | 'ankle'
 export type FocusLevel = -1 | 0 | 1 | 2
 export type ExerciseStatus = 'active' | 'archived'

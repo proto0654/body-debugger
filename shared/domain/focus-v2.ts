@@ -14,7 +14,7 @@ import { nowMs } from './clock'
 export function emptyFocusV2(): FocusV2 {
   return {
     zones: { upper: 0, core: 0, lower: 0, full: 0 },
-    methods: { mobility: 0, strength: 0, cardio: 0, striking: 0, balance: 0 }
+    methods: { mobility: 0, loosen_up: 0, strength: 0, cardio: 0, striking: 0, balance: 0 }
   }
 }
 

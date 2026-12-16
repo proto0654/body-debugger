@@ -41,6 +41,14 @@ describe('exercise locations and sets', () => {
     }
   })
 
+  it('ships gentle seated and standing movements with usable safety metadata', () => {
+    const movements = catalog.filter(exercise => exercise.method === 'loosen_up')
+    expect(movements).toHaveLength(7)
+    expect(new Set(movements.map(exercise => exercise.dominantZone))).toEqual(new Set(['upper', 'core', 'lower', 'full']))
+    expect(movements.every(exercise => exercise.context.quiet && exercise.context.noSweat && !exercise.equipment?.length && exercise.avoidIf?.length)).toBe(true)
+    expect(movements.some(exercise => exercise.timer.perSide)).toBe(true)
+  })
+
   it('keeps older equipment at home and applies each office condition independently', () => {
     const settings = normalizeSettings({ inventory: { enabled: true, items: ['dumbbells'] } })
     const row = catalog.find(exercise => exercise.id === 'dumbbell-rows')!

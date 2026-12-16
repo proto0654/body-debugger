@@ -126,12 +126,12 @@ describe('pickNextExercise — Catalog V2 adapter', () => {
           profileStrength: 1,
           focusV2: {
             zones: { upper: 0, core: 0, lower: 0, full: 0 },
-            methods: { mobility: -1, strength: 2, cardio: -1, striking: -1, balance: -1 }
+            methods: { mobility: -1, loosen_up: -1, strength: 2, cardio: -1, striking: -1, balance: -1 }
           }
         }),
         focus: {
           zones: { upper: 0, core: 0, lower: 0, full: 0 },
-          methods: { mobility: -1, strength: 2, cardio: -1, striking: -1, balance: -1 }
+          methods: { mobility: -1, loosen_up: -1, strength: 2, cardio: -1, striking: -1, balance: -1 }
         },
         profileStrength: 1,
         useShareProfile: false

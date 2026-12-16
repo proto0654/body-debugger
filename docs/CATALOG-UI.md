@@ -71,7 +71,7 @@ The popup shows posture beside duration when the exercise declares it. Legacy en
 |---|---|
 | `poolSnapshot(input)` | candidates + eligible count, effective size, top mass |
 | `effectiveSize(probs)` | `1 / Σ p²` |
-| `comboMatrix(input)` | 20 cells: top-3, mass, effective size |
+| `comboMatrix(input)` | 24 cells: top-3, mass, effective size |
 | `simulate(input, n, seed)` | zone/method shares, uniqueness, streaks, histogram |
 | `simulateWeek(input, days, perDay, seed)` | day strips + heatmap |
 | `previewDelta(before, after)` | gained / lost / moved rows |

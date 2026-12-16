@@ -40,6 +40,7 @@ Equipment is a **filter**, not an axis.
 | Method id | Label |
 |---|---|
 | `mobility` | Растяжки и йога |
+| `loosen_up` | Похрустим |
 | `strength` | Силовая |
 | `cardio` | Лёгкая атлетика |
 | `striking` | Ударка |
@@ -67,9 +68,9 @@ Old `focus.primary` migrates to level `++`, each old accent to level `+`.
 `character-progress.ts` currently scores the primary direction per done session. New per-session rule, evaluated on the exercise's dominant zone and method, first match wins:
 
 1. dominant zone `upper` → `posture`
-2. dominant zone `core` and method `mobility` → `posture` (trunk and lower-back mobility, which the old rules also counted as posture)
+2. dominant zone `core` and method `mobility` or `loosen_up` → `posture` (trunk and lower-back mobility, which the old rules also counted as posture)
 3. method `strength` or `striking` → `power`
-4. method `mobility` or `balance` → `mobility`
+4. method `mobility`, `loosen_up` or `balance` → `mobility`
 5. otherwise (`cardio`, ...) → no point
 
 Abs and plank-style `core` strength therefore count as `power`, not `posture`. No extra field is needed.
@@ -78,7 +79,7 @@ Abs and plank-style `core` strength therefore count as `power`, not `posture`. N
 
 ```ts
 type Zone = 'upper' | 'core' | 'lower' | 'full'
-type Method = 'mobility' | 'strength' | 'cardio' | 'striking' | 'balance'
+type Method = 'mobility' | 'loosen_up' | 'strength' | 'cardio' | 'striking' | 'balance'
 type Limitation = 'neck' | 'shoulder' | 'wrist' | 'lower_back' | 'knee' | 'ankle'
 
 interface ExerciseV2 {
@@ -275,7 +276,7 @@ Timer floors (validator, starting values, tune by feel)
 
 | Method | `minSec` floor |
 |---|---|
-| `mobility`, `balance` | 20 |
+| `mobility`, `loosen_up`, `balance` | 20 |
 | `strength`, `cardio`, `striking` | 30 |
 
 Possible later: shorten an exercise's personal dose when it is often skipped (stored in `overrides`).

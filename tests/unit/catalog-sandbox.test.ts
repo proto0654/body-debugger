@@ -44,9 +44,9 @@ describe('poolSnapshot', () => {
 })
 
 describe('comboMatrix', () => {
-  it('returns 20 cells', () => {
+  it('returns 24 cells', () => {
     const cells = comboMatrix(baseInput(), 1)
-    expect(cells).toHaveLength(20)
+    expect(cells).toHaveLength(24)
   })
 })
 

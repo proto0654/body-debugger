@@ -162,6 +162,7 @@ export function simulate(input: PickInput, n: number, seed: number): SimulateRes
   const zoneShares: Record<Zone, number> = { upper: 0, core: 0, lower: 0, full: 0 }
   const methodShares: Record<Method, number> = {
     mobility: 0,
+    loosen_up: 0,
     strength: 0,
     cardio: 0,
     striking: 0,

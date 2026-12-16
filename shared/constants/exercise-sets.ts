@@ -28,6 +28,7 @@ export const EXERCISE_SETS: readonly ExerciseSet[] = [
     id: 'after-sitting', title: 'Таз и ноги после сидения', description: 'Чаще задействует тазобедренные суставы и ноги.',
     exercises: ['hip-circles', 'hip-flexor-stretch', 'hamstring-stretch', 'quad-stretch', 'calf-raises', 'seated-heel-toes', 'standing-side-taps']
   },
+  { id: 'loosen_up', title: 'Похрустим', description: 'Мягкая разминка после сидения: двигайтесь без боли, не стремясь вызвать хруст.', method: 'loosen_up' },
   { id: 'mobility', title: 'Подвижность и растяжка', description: 'Чаще предлагает упражнения на подвижность.', method: 'mobility' },
   { id: 'strength', title: 'Сила', description: 'Чаще предлагает силовые упражнения.', method: 'strength' },
   { id: 'cardio', title: 'Кардио', description: 'Добавляет больше динамичных перерывов.', method: 'cardio' },

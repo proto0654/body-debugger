@@ -6,9 +6,9 @@ export type CharacterBranch = 'posture' | 'power' | 'mobility' | null
 
 export function characterBranch(dominantZone: Zone, method: Method): CharacterBranch {
   if (dominantZone === 'upper') return 'posture'
-  if (dominantZone === 'core' && method === 'mobility') return 'posture'
+  if (dominantZone === 'core' && (method === 'mobility' || method === 'loosen_up')) return 'posture'
   if (method === 'strength' || method === 'striking') return 'power'
-  if (method === 'mobility' || method === 'balance') return 'mobility'
+  if (method === 'mobility' || method === 'loosen_up' || method === 'balance') return 'mobility'
   return null
 }
 

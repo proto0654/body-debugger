@@ -77,7 +77,7 @@ Do **not** download Electron into `%LOCALAPPDATA%\electron` or park the profile 
 
 ## Linux notes
 
-The Linux build is a local target (`npm run build:linux`); packaging details and what is missing live in [DELIVERY.md](DELIVERY.md#linux-appimage).
+The stable Linux x64 AppImage is available from the release feed. Use `npm run build:linux` to package it locally. See [Linux delivery](DELIVERY.md#linux-appimage).
 
 - **Install scripts.** npm 11 does not run dependency postinstalls until they are approved, so `node_modules/electron/dist` stays empty and every Electron call dies with `Electron failed to install correctly`. Approve them (`npm install-scripts approve electron esbuild`) or install the binary by hand. `scripts/ensure-electron.js` still prefers `E:/Electron/.cache/electron`, which on Linux creates a literal `E:` directory inside the repo — point `electron_config_cache` at a real path instead.
 - **The popup cannot position itself under Wayland.** `xdg_toplevel` has no position request, so `BrowserWindow({ x, y })` is ignored, `resizePopupWindow()` cannot re-anchor, and the compositor centres the window. The popup therefore keeps a fixed title, `Body Debugger Popup` (and refuses the renderer page title through `page-title-updated`), so one compositor rule can place it. Hyprland/Omarchy, in `~/.config/hypr/looknfeel.lua`:
@@ -120,6 +120,8 @@ npm run build:linux    # dist/Body-Debugger-<version>-linux-x86_64.AppImage, lat
 ```
 
 These scripts rebuild `out/` themselves; a packaged run never uses a stale bundle. The dev config sets `extraMetadata.name` and `extraMetadata.productName`: the first separates the updater cache, the second the profile and window identity. Keep both in sync with `shared/domain/app-identity.ts`.
+
+Run `npm ci` in the checkout used for packaging. In a separate worktree, linking `node_modules` to another checkout can leave transitive runtime dependencies out of the packaged archive. If the Electron download fails, electron-builder accepts an unpacked distribution through `-c.electronDist=<absolute path>`. Check that its version, platform and architecture match the target first.
 
 The installed production application writes its profile to `%APPDATA%\Body Debugger` (not the repo), takes the single-instance lock, and keeps user data across uninstall. The dev build writes to `%APPDATA%\Body Debugger Dev` and can run at the same time.
 

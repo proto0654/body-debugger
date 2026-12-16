@@ -7,10 +7,10 @@ How the production app receives new versions, and how a build is identified. Dai
 | Mode | Command / action | Updates |
 |------|------------------|---------|
 | Develop | `npm run dev` | Disabled (HMR only; `.userdata/`) |
-| Ship | `npm run publish:prod` or CI on a stable `v*` tag | Writes Windows `latest.yml`, then Mac `latest-mac.yml` + zip and Linux `latest-linux.yml` + AppImage to [body-debugger-releases](https://github.com/proto0654/body-debugger-releases) |
+| Ship | Stable `v*` tag for CI or a local build from the matching tag | Publishes installers and matching update manifests to the [stable feed](https://github.com/proto0654/body-debugger-releases/releases/latest). See [CI](#ci) for manual publication. |
 | Use (Windows) | Install `Body-Debugger-Setup-<version>.exe`, then update from the client | Background check ~25 s after start and every 1 h |
-| Use (Mac) | Download `Body-Debugger-<version>-mac-arm64.zip`, clear quarantine once, then update from the client | Same prompt; install swaps the `.app` (no Apple Developer ID) |
-| Use (Linux, local) | `node scripts/publish-build.mjs prod linux` (or the CI job) publishes the AppImage; run it from a writable directory | In place, from the same prompt — only while the app runs from the AppImage itself |
+| Use (Mac) | On releases with an Apple Silicon zip, download it and clear quarantine after moving the app to Applications | The update prompt swaps the `.app` on restart |
+| Use (Linux) | Download the x64 AppImage from the [stable feed](https://github.com/proto0654/body-debugger-releases/releases/latest) and run it from a writable directory | In place from the update prompt while the app runs from the AppImage |
 
 Do **not** use the side-by-side Dev product for ordinary work. Removing `Body Debugger Dev` / `publish:dev` / `dev.yml` is the next delivery wave — [ROADMAP.md](ROADMAP.md) #18.
 
@@ -18,10 +18,10 @@ Do **not** use the side-by-side Dev product for ordinary work. Removing `Body De
 
 | Topic | Decision |
 |-------|----------|
-| Target | Windows per-user NSIS (`oneClick`, no admin), macOS Apple Silicon zip (ad-hoc signed, not notarized) and a portable Linux x64 AppImage for local use |
+| Target | Windows per-user NSIS (`oneClick`, no admin), macOS Apple Silicon zip (ad-hoc signed, not notarized) and a portable Linux x64 AppImage |
 | Feed | Public GitHub release repository: [proto0654/body-debugger-releases](https://github.com/proto0654/body-debugger-releases); holds artifacts and channel manifests only |
 | Source | Public source repository: [proto0654/body-debugger](https://github.com/proto0654/body-debugger) |
-| Primary channel | `latest.yml` (Windows) and `latest-mac.yml` (Mac) for stable prod |
+| Stable manifests | `latest.yml` for Windows, `latest-linux.yml` for Linux and `latest-mac.yml` for macOS builds |
 | Legacy channel (to remove in #18) | `dev.yml` / `dev-mac.yml` for prerelease `Body Debugger Dev` builds (`x.y.z-dev.N`) |
 | Update model | `electron-updater` downloads in the background, shows a small prompt with progress and asks for a restart; it never restarts on its own. Windows installs via NSIS; Mac swaps the `.app` after quit because Squirrel.Mac requires a Developer ID |
 | Restart gating | A restart is refused while an exercise popup is open; a downloaded update also installs on a normal quit. Mac refuses the swap when the app still lives under App Translocation or a read-only folder |
@@ -203,13 +203,15 @@ node scripts/publish-build.mjs prod linux    # upload onto the existing release 
 
 `.github/workflows/release.yml` runs on a `v*` tag:
 
-1. **windows-latest** — `npm ci`, typecheck, test; verifies the tag equals `v${package.json.version}`; chooses `dev` when the tag contains `-`, otherwise `prod`; runs `node scripts/publish-build.mjs <channel> win` with `GH_TOKEN` from `secrets.RELEASE_TOKEN`; uploads Windows artifacts.
-2. **macos-latest** (after the Windows job) — `npm ci`; runs `node scripts/publish-build.mjs <channel> mac`; uploads the arm64 zip and `*-mac.yml`. A Mac failure leaves the Windows release in place.
-3. **ubuntu-latest** (after the Mac job, so two jobs never edit the release body at once) — `npm ci`; runs `node scripts/publish-build.mjs <channel> linux`; uploads the AppImage and `*-linux.yml`.
+1. **windows-latest** runs `npm ci`, verifies the tag matches `package.json`, runs typecheck and tests, then builds and uploads the NSIS installer, blockmap and update manifest.
+2. **macos-latest** starts after the Windows job succeeds. It builds and uploads the Apple Silicon zip and update manifest.
+3. **ubuntu-latest** starts after the macOS job succeeds. It builds and uploads the AppImage and update manifest. This order serializes edits to the release body.
 
-CI runs from the public source repository [proto0654/body-debugger](https://github.com/proto0654/body-debugger). With a `RELEASE_TOKEN` secret that has `Contents: Read and write` on `proto0654/body-debugger-releases`, each job publishes its platform's assets. Without the secret, the jobs build and upload Actions artifacts. Download the three platform bundles and publish their installer files and manifests together using an authorized GitHub CLI session. The Windows job overrides the repo-local `E:` npm cache with a cache in the runner temp directory. `scripts/ensure-electron.js` falls back to the temp directory when `E:` is unavailable.
+Each job runs `scripts/publish-build.mjs` for its platform. Tags containing `-` use the dev channel. Other tags use prod. With a `RELEASE_TOKEN` secret that has `Contents: Read and write` on `proto0654/body-debugger-releases`, each job publishes its platform's assets. Without the secret, the jobs run with `--build-only` and upload Actions artifacts. The Windows job puts the npm cache in the runner temp directory because its runner has no `E:` drive.
 
-Publish the release as a normal release (stable) or a prerelease (dev), never as a draft for the `latest` channel. Release notes should name the previous installer for a manual rollback.
+For manual publication, download the Actions artifacts and publish through an authorized GitHub CLI session. If the Linux CI job is waiting on macOS, build the AppImage from a clean checkout of the same tag on Linux with `node scripts/publish-build.mjs prod linux --build-only`. Publish prod as a normal release and dev as a prerelease. When setting a new release as latest, include the installer and matching update manifest for each platform already served by the stable feed. Updaters look for their own manifest on that release. Include the NSIS blockmap with the Windows installer. A platform's assets can also be added together to an existing release.
+
+Verify the version and SHA-512 in each published manifest against its installer. Release notes should link to the previous installer for a manual rollback.
 
 ## Verifying an update without a public release
 

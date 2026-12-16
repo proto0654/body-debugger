@@ -9,7 +9,7 @@ Post-skeleton milestones. Product detail: [CONCEPT.md](../CONCEPT.md).
 | 3 | Exercise picker | **Done** — superseded in depth by #19; originally 34-exercise catalog + AI additions, zone/group penalties, neglect, Focus, inventory, four modes |
 | 4 | Character progress | **Done** — earned stage/branch plus temporary neglect/recovery from saved results; see [Architecture](ARCHITECTURE.md#temporary-character-condition) |
 | 5 | Severity + timer | **Done** — explicit «Начать», 5 s preparation, automatic per-side stages with 5 s switching and segmented progress; Soft unlocks after starting, Medium at 80% of the final working stage, Hardcore adds a 1.5 s hold |
-| 6 | Sprite cut | **Done** — Desk Hulk body/pose/emotion/neglect frames and runtime fallback; nine additional packs have 432 frames across three builds, available through runtime selection — [Art library](../src/assets/character/README.md) |
+| 6 | Sprite cut | **Done** — 474 transparent frames across ten selectable characters and three builds, including stage, branch, neglect and emotion art — [Art library](../src/assets/character/README.md) |
 | 7 | Micro-animations | **Done** — popup entrance/exit, urgent timer, emotion crossfade + bounce; tray frame animation; «Анимации» switch |
 | 8 | Optional layers | **Done** — session details, weight history, photos, inventory UI, AI proposals, themes |
 | 9 | Sounds | **Done** — generated effect takes and the character voice play by default on popup/result/stage-up moments, with mute, volume, pause/DND gate and an opt-out for the voice; theme packs, queueing and automatic milestone audio later — [SOUNDS.md](SOUNDS.md) |
@@ -17,7 +17,7 @@ Post-skeleton milestones. Product detail: [CONCEPT.md](../CONCEPT.md).
 | 11 | Dashboard depth | **Done** — 13-week calendar heatmap with day details, stats cards, seven-day chart, zone distribution, top exercises |
 | 12 | Core preferences UI | **Done** — «Настройки» tab: interval (5–240 + presets), picker mode, Focus (now V2 axes + λ in #19), character build; normalized on load, interval changes reschedule the loop |
 | 13 | Character selection + synchronized native scenario playback | **Implemented; native acceptance pending** — character picker, semantic native phases, automatic/interactive modes, preserved branches and compact dynamics; remaining Windows checks below |
-| 14 | Distribution + auto-update | **Done** — NSIS per-user prod installer with an emerald icon, side-by-side dev build with an amber `DEV` icon/profile/feed, background updates with a progress prompt and popup-safe restart, autostart in the tray, and data backup on version change — [DELIVERY.md](DELIVERY.md) |
+| 14 | Distribution + auto-update | **Done** — per-user Windows NSIS installer and portable Linux x64 AppImage on the stable feed, background updates with a progress prompt and popup-safe restart, Windows tray autostart and data backup on version change. Legacy dev channel retirement is tracked in #18 — [DELIVERY.md](DELIVERY.md) |
 | 15 | Laboratory single window + dashboard chronicle | **Done** — the isolated process used one dashboard window with a «Лаборатория» tab (later superseded by 17). «Персонаж → Хроника» scrubs/plays the real history with the calendar and statistics, read-only — [TESTING.md](TESTING.md) |
 | 16 | Laboratory in shipped builds | **Done** — the prod/dev dashboard exposed the sandboxed process; packaged profile lives under `<userData>/laboratory`; only the laboratory process accepts mutations and it skips the updater (later superseded by 17) — [TESTING.md](TESTING.md) |
 | 17 | Playground + headless laboratory | **Done / refined** — laboratory is a native dashboard tab (no webview / no «Плейграунд» product name); chronicle and lab share NativePlayback behind a mutex with +30 s reminder deferral; a headless child owns the sandbox profile — [TESTING.md](TESTING.md) |
@@ -53,7 +53,7 @@ The original laboratory baseline was commit `16ac755` (`feat(debug): add isolate
 - The existing **«▶ Играть»** button appears after selecting a history. It advances stored history snapshots; it does not replay the full popup interaction for each result.
 - Real popup presets are currently a separate tab. Opening one interrupts history playback; the user can manually test its result, idle handling and a failed write.
 - The appearance tab changes local stage/branch/build/emotion/condition previews. It does not select another character identity.
-- [packs.json](../src/assets/character/packs.json) declares nine additional characters with 432 prepared frames. The current runtime resolver still bundles Desk Hulk only; character identity is not wired through every portrait.
+- The original runtime bundled only Desk Hulk. Nine additional character packs were prepared for identity selection in [packs.json](../src/assets/character/packs.json).
 - Calendar/statistics already reflect the current prefix. The next step needs a persistent live progress view and compact time-series charts rather than requiring separate inspection of these sections.
 
 Current behavior and verification limits: [TESTING.md](TESTING.md). Supplied artwork and frame contract: [character art library](../src/assets/character/README.md).

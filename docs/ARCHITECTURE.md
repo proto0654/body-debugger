@@ -361,9 +361,9 @@ Desk Hulk source frames (the other identities follow the manifest contract linke
 
 | Frame | Key | Drawn in |
 |-------|-----|----------|
-| Stage body | `stage-{0,2,4}-{build}` | `sprite-sheet-stages.png`, first three rows |
+| Stage body | `stage-{0,2,4}-{build}` | `sprite-sheet-stages.png`, rows = stage tiers |
 | Branch pose | `pose-{branch}-{build}` | `sprite-sheet-branches.png` |
-| Emotion bust | `emotion-{emotion}-{build}` | `emotions/emotions-set-{1,2,3}.png` |
+| Emotion bust | `emotion-{emotion}-{build}` | `sprite-sheet-emotions.png`, rows = builds, columns = tired / neutral / focused / happy / proud |
 | Neglect body | `neglect-{1,2,3}-{build}` | `sprite-sheet-neglect.png`, rows = severity, columns = lean / average / stocky |
 
 | Rule | Behaviour |
@@ -377,7 +377,7 @@ Desk Hulk source frames (the other identities follow the manifest contract linke
 
 `CharacterPortrait` normally renders `variant="body"` on the dashboard and switches to a large `variant="face"` for 4.5 seconds after a completion or 6 seconds after a milestone; the popup uses `variant="face"`; `src/components/character/frames.ts` maps a winning key to the bundled URL. Source sheets stay in the repo as the only art source — never edit `frames/` by hand.
 
-The runtime glob bundles Desk Hulk and all nine supplied characters (432 additional frames). [packs.json](../src/assets/character/packs.json) owns the cast IDs and labels; `shared/constants/character-packs.ts` adds the built-in default and normalizes unknown IDs. `CharacterPicker.vue` is reused by the character profile and laboratory, with a compact selector beside the live test scene. The chosen identity is passed through dashboard bodies, popup faces/reactions and appearance previews. Frame lookup never switches to a different identity when a selected pack lacks a frame. The cutter and source contracts remain in the [art library](../src/assets/character/README.md).
+The runtime glob bundles 474 frames for Desk Hulk and the nine additional characters. [packs.json](../src/assets/character/packs.json) defines the IDs, labels and source-sheet layout of the additional packs. `shared/constants/character-packs.ts` adds the built-in default and normalizes unknown IDs. `CharacterPicker.vue` is reused by the character profile and laboratory, with a compact selector beside the live test scene. The chosen identity is passed through dashboard bodies, popup faces/reactions and appearance previews. Frame lookup never switches to a different identity when a selected pack lacks a frame. The cutter and source contracts remain in the [art library](../src/assets/character/README.md).
 
 ### Comic reactions
 

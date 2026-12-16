@@ -68,6 +68,7 @@ export function ensureLabEngine(): Promise<void> {
   const args = app.isPackaged
     ? [LAB_ARGUMENT, LAB_HEADLESS_ARGUMENT, `--user-data-dir=${app.getPath('userData')}`]
     : [app.getAppPath(), LAB_ARGUMENT, LAB_HEADLESS_ARGUMENT]
+  if (app.isPackaged && process.platform === 'linux') args.unshift('--ozone-platform=x11')
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   const child = spawn(process.execPath, args, {

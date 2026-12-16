@@ -12,6 +12,7 @@ files:
   - package.json
 
 asar: true
+afterPack: scripts/linux-launcher.cjs
 
 win:
   icon: electron/resources/icon.ico

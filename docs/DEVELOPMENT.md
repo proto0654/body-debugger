@@ -89,13 +89,15 @@ The Linux build is a local target (`npm run build:linux`); packaging details and
       float = true,
       border_size = 0,
       no_shadow = true,
+      no_blur = true,
+      no_dim = true,
       move = { "(monitor_w-window_w-16)", "(monitor_h-window_h-16)" },
     }
   )
   ```
 
   Without the rule the popup still works, but it opens centred and with the compositor border cutting across the transparent window rectangle.
-- **Do not force XWayland** (`app.commandLine.appendSwitch('ozone-platform', 'x11')`) as a shortcut for positioning. It looks like the obvious fix, but on Mesa iGPU machines the Chromium GPU process exits with SIGSEGV in a loop and the app never opens a window (seen on Haswell with incomplete Vulkan support). Wayland plus the rule above is the working path.
+- **Packaged Linux uses XWayland.** Electron 38 can render beyond fixed-size Wayland surfaces when desktop text scaling is enabled. The packaged launcher selects X11 before Electron starts, and the headless laboratory does the same. On the tested Omarchy/Haswell machine this keeps all popup controls visible. Earlier XWayland runs on Mesa failed in the GPU process, so verify launch and rendering after Electron or graphics driver upgrades. Development runs remain native Wayland unless launched with `--ozone-platform=x11`.
 - Tray, dashboard, popup, sounds and persistence behave the same as on the other platforms. Autostart, the tray pin and the live tray portrait repaint are `win32`-only by design.
 - **The bar icon is the countdown ring alone.** A 16 px bar slot leaves no room for the character face, so on Linux `tray-portrait.ts` skips the face and `composeTrayIcon` thickens the ring (`trayIconMetrics(size, { ringOnly: true })`). The ring colour still encodes waiting / warning / paused, the SNI pixmap is repainted on every step change (verified live in the Omarchy bar) and the countdown rides in the tooltip («Body Debugger — через 17 мин»).
 - **Keeping the ring visible.** The Omarchy tray widget puts unpinned items behind a chevron. With the bar widget below standing in for the item, hide the raw one there (`omarchy bar set omarchy.tray hidden '["chrome_status_icon_1"]' --json`) instead of pinning it — the SNI id Electron registers is always `chrome_status_icon_1`, so the two would otherwise show the same ring twice. Without the widget, pin the item the same way via `pinned`. Clicks on the raw tray icon open the tray menu — Дашборд / Напоминание сейчас / Пауза — because an SNI item has no left-click action of its own on Linux.
